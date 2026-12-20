@@ -165,13 +165,13 @@ fn official_xray_uses_entry_for_nested_socks_exchange() {
     .unwrap();
     let path =
         std::env::temp_dir().join(format!("veyra-xray-loopback-{}.json", std::process::id()));
-    let config_file = ConfigFile(path);
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
-        .open(&config_file.0)
+        .open(&path)
         .unwrap();
+    let config_file = ConfigFile(path);
     file.write_all(config.as_bytes()).unwrap();
     drop(file);
     drop(reserved);
