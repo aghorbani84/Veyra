@@ -24,12 +24,18 @@ pub enum ProfileError {
 }
 
 /// Values contain no credentials. A parsed profile is only syntactically valid.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub struct Profile {
     pub app_port: u16,
     pub entry_port: u16,
     pub exit_ip: Ipv4Addr,
     pub exit_port: u16,
+}
+
+impl std::fmt::Debug for Profile {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Profile([REDACTED])")
+    }
 }
 
 impl Profile {
@@ -95,7 +101,8 @@ impl Profile {
         }
     }
 
-    /// Canonical export contains only the four non-secret numeric fields.
+    /// Canonical export contains only the four numeric fields. Exit addresses
+    /// and port metadata may be sensitive; callers must protect the output.
     pub fn export(self) -> String {
         format!(
             "version=1\napp_port={}\nentry_port={}\nexit_ipv4={}\nexit_port={}\n",
@@ -130,6 +137,9 @@ mod tests {
     fn round_trip_does_not_verify_or_start_a_chain() {
         let profile = Profile::parse(VALID.as_bytes()).unwrap();
         assert_eq!(Profile::parse(profile.export().as_bytes()), Ok(profile));
+        let debug = format!("{profile:?}");
+        assert!(!debug.contains("8.8.8.8"));
+        assert!(!debug.contains("19080"));
         assert!(profile
             .chain()
             .render_unverified()
