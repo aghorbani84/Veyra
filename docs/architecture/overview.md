@@ -24,8 +24,8 @@ The controller models state transitions. An owner must serialize calls. Connect
 and disconnect are idempotent; stopping suppresses old events until cleanup;
 new attempts and recovery get fresh generations. A monotonically increasing
 candidate token prevents mixing proofs from different exit attempts. Process
-death removes the modeled connected state. Network probes and cleanup do not
-exist yet. The state machine accepts events on trust: it cannot establish their
+death removes the modeled connected state. Authenticated chain-bound probes
+and OS-network cleanup do not exist yet. The state machine accepts events on trust: it cannot establish their
 truth and must not be wired directly to UI-supplied values.
 
 Selection contains pure reference-informed policies, not a scheduler: 15
@@ -47,7 +47,7 @@ retain nftables protection before route changes and restore verified snapshots.
 The Windows design needs a WFP kill switch, Wintun, and exact proxy restoration.
 In both cases restoration must not overwrite later user changes. The helper must
 have a minimal authenticated, bounded protocol and no arbitrary command runner.
-See [threat model](../security/threat-model.md).
+See [threat model](../security/THREAT_MODEL.md).
 
 ## Probe and selection boundaries
 
@@ -55,8 +55,9 @@ See [threat model](../security/threat-model.md).
 destination name through it without local DNS. It bounds payloads, I/O deadlines
 and cancellation checks. It does not authenticate the remote origin or prove
 which process owns that socket. A matching byte sequence must never be used by
-itself to assert a connected or leak-free chain. Integration tests exercise fake
-loopback peers, not real Aether/Xray or OS routes.
+itself to assert a connected or leak-free chain. Tests include fake loopback
+peers and a real Xray executable with fake peers in a loopback-only namespace;
+real Aether, egress and OS routes are not tested.
 
 `CheckedBatch` provides immediate first-winner bookkeeping, invalidates late
 results and separates country-unknown from proxy failure. A partial batch

@@ -67,3 +67,11 @@ prerequisites fail with `BLOCKED`, not pass. Normal CI leaves the test ignored.
 Aether configuration, an actual Aether listener, live chaining, final egress,
 independent DNS/IPv6 observation and kill/recovery are **NOT RUN**. A complete
 opt-in controlled real-chain test has not been implemented.
+
+## Subsequent isolated traffic test
+
+[Run 50650451317](https://github.com/aghorbani84/Veyra/actions/runs/50650451317)
+also executed the official Xray binary with this renderer in a loopback-only
+network namespace, with fake entry and exit SOCKS peers. A controlled application
+exchange succeeded and failed after the fake entry closed. This exercises Xray's
+actual SOCKS chaining but does not start Aether or establish external egress.

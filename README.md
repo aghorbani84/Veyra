@@ -18,6 +18,8 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 - A loopback SOCKS5 byte-exchange primitive with fake-peer integration tests;
   it does **not** authenticate an origin or prove a working chain.
 - Checked-first batch bookkeeping (no worker scheduler or spare exits yet).
+- A bounded, versioned, non-secret experimental profile syntax checker and
+  background monitoring of two direct test children; neither starts real cores.
 - An experimental fixed-shape Xray JSON renderer and caller-polled two-child
   supervisor. A single renderer sample passed the real Xray config checker;
   no core supervision or data plane is integrated into the application.
@@ -26,7 +28,7 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 - A native Linux/Windows CI workflow, passing for the tested branch revision.
 - Initial [reference investigation](docs/decisions/reference-investigation.md),
   [architecture](docs/architecture/overview.md),
-  [threat model](docs/security/threat-model.md),
+  [threat model](docs/security/THREAT_MODEL.md),
   [feature/validation matrix](docs/architecture/status.md), and
   [implementation status](IMPLEMENTATION_STATUS.md).
 
@@ -40,12 +42,28 @@ Install the pinned Rust stable toolchain in `rust-toolchain.toml`, then:
 ```sh
 cargo test --workspace --locked
 cargo run --locked -p veyra
+cargo run --locked -p veyra -- --check-profile /path/to/profile
 ```
 
+The optional profile checker accepts only this non-secret prototype format:
+
+```text
+version=1
+app_port=19080
+entry_port=19081
+exit_ipv4=8.8.8.8
+exit_port=19082
+```
+
+The address is a syntax example, not a working exit. Unknown fields, including
+credential fields, are rejected. This is not an Xray JSON import, credential
+storage, endpoint verification or connection command. It reads only regular
+files with a size cap; its path checks are not race-resistant against a hostile
+local process. No engine is launched, and no connectivity is verified.
+
 Linux x86_64 local tests and the release-profile build passed with Rust 1.95.0.
-Branch revision `5a6d61d` passed native GitHub Actions checks on Linux and
-Windows. Device networking and release
-packaging have not been verified. No binaries or release packages are published
+Branch revision `e9ef38e` passed native GitHub Actions checks on Linux and
+Windows. Device networking and release packaging have not been verified. No binaries or release packages are published
 by this repository at this stage. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project status
