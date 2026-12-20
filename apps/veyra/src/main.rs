@@ -29,21 +29,25 @@ fn main() -> ExitCode {
         [flag, path, binary] if flag == "--check-xray-profile" => {
             use std::sync::atomic::AtomicBool;
             use std::time::Duration;
-            match read_profile(Path::new(path)).and_then(|profile| {
-                veyra_engine::xray_validate::validate_profile(
-                    Path::new(binary),
-                    profile,
-                    Duration::from_secs(30),
-                    &AtomicBool::new(false),
-                )
-                .map_err(|_| ())
-            }) {
+            let profile = match read_profile(Path::new(path)) {
+                Ok(profile) => profile,
+                Err(()) => {
+                    eprintln!("Profile rejected or unreadable; no input contents were logged.");
+                    return ExitCode::FAILURE;
+                }
+            };
+            match veyra_engine::xray_validate::validate_profile(
+                Path::new(binary),
+                profile,
+                Duration::from_secs(30),
+                &AtomicBool::new(false),
+            ) {
                 Ok(()) => {
                     println!("Xray accepted the generated configuration. No tunnel, connectivity or protection was verified.");
                     ExitCode::SUCCESS
                 }
-                Err(()) => {
-                    eprintln!("Profile or Xray validation failed; no input contents were logged. No tunnel was started.");
+                Err(error) => {
+                    eprintln!("Xray validation failed: {error:?}. No input contents were logged and no tunnel was started.");
                     ExitCode::FAILURE
                 }
             }

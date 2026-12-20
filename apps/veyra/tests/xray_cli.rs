@@ -39,6 +39,7 @@ fn rejects_unverified_binary_without_revealing_profile() {
         .output()
         .unwrap();
     assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("UnverifiedBinary"));
     assert!(!String::from_utf8_lossy(&out.stderr).contains("8.8.8.8"));
     assert!(!String::from_utf8_lossy(&out.stderr).contains("profile-secret-marker"));
 }
