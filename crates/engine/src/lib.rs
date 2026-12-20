@@ -4,6 +4,9 @@
 //! chain-bound probes and live process supervision, never from the UI. Until
 //! those implementations exist, this crate must not be used to claim protection.
 
+pub mod process;
+pub mod xray_config;
+
 use veyra_domain::{Generation, State};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
