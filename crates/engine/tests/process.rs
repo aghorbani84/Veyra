@@ -6,37 +6,32 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use veyra_engine::process::{ChildState, ManagedChild, ProcessError};
 
-// These fixtures are launched as individual ignored tests in this test binary.
-// Their wait is bounded even when someone explicitly runs ignored tests.
+// The fixture dispatch is a normal no-op test in the parent. Only a child
+// explicitly launched with this environment executes a fixture mode.
 #[test]
-#[ignore]
-fn fixture_wait() {
-    std::thread::sleep(Duration::from_secs(5));
-}
-
-#[test]
-#[ignore]
-fn fixture_exit() {
-    std::process::exit(23);
-}
-
-#[test]
-#[ignore]
-fn fixture_noisy_exit() {
-    let output = [b'x'; 8192];
-    for _ in 0..256 {
-        std::io::stdout().write_all(&output).unwrap();
-        std::io::stderr().write_all(&output).unwrap();
+fn fixture_dispatch() {
+    match std::env::var("VEYRA_TEST_FIXTURE").as_deref() {
+        Ok("wait") => std::thread::sleep(Duration::from_secs(5)),
+        Ok("exit") => std::process::exit(23),
+        Ok("noisy") => {
+            let output = [b'x'; 8192];
+            for _ in 0..256 {
+                std::io::stdout().write_all(&output).unwrap();
+                std::io::stderr().write_all(&output).unwrap();
+            }
+        }
+        _ => {}
     }
 }
 
 fn fixture(name: &str) -> ManagedChild {
     let program = std::env::current_exe().unwrap();
-    let args = ["--ignored", "--exact", name, "--nocapture"]
+    let args = ["--exact", "fixture_dispatch", "--nocapture"]
         .into_iter()
         .map(OsString::from)
         .collect::<Vec<_>>();
-    ManagedChild::spawn(&program, &args).unwrap()
+    let env = [(OsString::from("VEYRA_TEST_FIXTURE"), OsString::from(name))];
+    ManagedChild::spawn_with_env(&program, &args, &env).unwrap()
 }
 
 #[test]
@@ -53,7 +48,7 @@ fn invalid_program_is_rejected_without_spawn() {
 
 #[test]
 fn detects_early_exit_and_reaps_child() {
-    let mut child = fixture("fixture_exit");
+    let mut child = fixture("exit");
     let state = child
         .wait_for_exit(Duration::from_secs(3), &AtomicBool::new(false))
         .unwrap();
@@ -64,7 +59,7 @@ fn detects_early_exit_and_reaps_child() {
 
 #[test]
 fn cancellation_is_not_a_child_failure_and_stop_is_idempotent() {
-    let mut child = fixture("fixture_wait");
+    let mut child = fixture("wait");
     assert_eq!(
         child.wait_for_exit(Duration::from_secs(1), &AtomicBool::new(true)),
         Err(ProcessError::Cancelled)
@@ -77,7 +72,7 @@ fn cancellation_is_not_a_child_failure_and_stop_is_idempotent() {
 
 #[test]
 fn wait_timeout_is_bounded_and_does_not_discard_the_child() {
-    let mut child = fixture("fixture_wait");
+    let mut child = fixture("wait");
     let started = Instant::now();
     assert_eq!(
         child.wait_for_exit(Duration::from_millis(100), &AtomicBool::new(false)),
@@ -90,7 +85,7 @@ fn wait_timeout_is_bounded_and_does_not_discard_the_child() {
 
 #[test]
 fn output_does_not_fill_a_pipe_or_accumulate_in_memory() {
-    let mut child = fixture("fixture_noisy_exit");
+    let mut child = fixture("noisy");
     assert_eq!(
         child
             .wait_for_exit(Duration::from_secs(3), &AtomicBool::new(false))
@@ -101,7 +96,7 @@ fn output_does_not_fill_a_pipe_or_accumulate_in_memory() {
 
 #[test]
 fn timeout_inputs_are_bounded() {
-    let mut child = fixture("fixture_wait");
+    let mut child = fixture("wait");
     assert_eq!(
         child.stop(Duration::ZERO),
         Err(ProcessError::InvalidTimeout)
@@ -115,7 +110,7 @@ fn timeout_inputs_are_bounded() {
 
 #[test]
 fn cancellation_during_wait_returns_without_calling_it_a_crash() {
-    let mut child = fixture("fixture_wait");
+    let mut child = fixture("wait");
     let flag = Arc::new(AtomicBool::new(false));
     let other = flag.clone();
     let cancellation = std::thread::spawn(move || {
@@ -134,7 +129,7 @@ fn cancellation_during_wait_returns_without_calling_it_a_crash() {
 #[test]
 #[cfg(target_os = "linux")]
 fn dropping_a_live_direct_child_kills_and_reaps_in_normal_case() {
-    let child = fixture("fixture_wait");
+    let child = fixture("wait");
     let id = child.id();
     drop(child);
     assert!(!Path::new(&format!("/proc/{id}")).exists());

@@ -29,5 +29,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Unit and integration tests
         run: cargo test --workspace --locked
+      - name: Linux direct-child fixture tests
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo test -p veyra-engine --test process --test supervisor --locked
       - name: Build foundation
         run: cargo build --release --workspace --locked

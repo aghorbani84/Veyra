@@ -66,20 +66,26 @@ behavior unverified on Windows. Veyra has not implemented that pattern.
 loopback TCP SOCKS inbound, one IPv4 no-auth SOCKS exit, and a loopback Aether
 outbound. It rejects local/private and some special exit addresses and zero or
 conflicting local ports; its denylist is not a complete global-address or
-endpoint-ownership check. It has **not** been parsed by the real Xray executable;
-its generated shape is not a security proof or launch authorization. A SOCKS
+endpoint-ownership check. One generated sample was accepted by the official
+Xray v26.11.9 config checker, not a security proof or launch authorization; see
+[Xray configuration validation](XRAY_CONFIGURATION_VALIDATION.md). A SOCKS
 exit without TLS/auth also exposes its onward leg to observation. No app code
 calls it, writes it to disk, starts Xray, or serves a proxy.
 
-`ManagedChild` handles a single direct child with bounded polling and output
-suppression, exercised only with test fixtures. It does not implement graceful
-SIGTERM, descendant termination, parent-crash handling, Aether/Xray verification,
-readiness or dependent-child shutdown. Do not use it to claim a safe supervisor.
+`PairSupervisor` coordinates two `ManagedChild` direct children, in tests only.
+Its caller reports readiness and must poll to discover exits and timeouts; it
+feeds only spawn/exit/cleanup transitions into the existing `Controller` and
+never marks entry traffic or `Connected`. It stops the dependent child before
+the entry on shutdown and discards output. It does not implement graceful
+SIGTERM, descendant termination, parent-crash handling, background monitoring,
+authenticated readiness, validated core launch, or any real chain. Aether
+includes optional helper processes, so direct-child cleanup is insufficient.
+Do not use this experimental API to run actual cores or expose a listener.
 
 ## Evidence still required
 
-Hash and license-verify official binaries; validate generated configuration
-with `xray run -test`; establish real entry traffic; verify process/listener
+Complete the binary license and provenance review; validate more than a parser
+sample; establish real entry traffic; verify process/listener
 ownership and the precise chain; test egress with an independently controlled
 service; observe DNS and IPv4/IPv6 behavior; kill each core and monitor network
 sockets for fallback; repeat cancellation, recovery and shutdown under stress.

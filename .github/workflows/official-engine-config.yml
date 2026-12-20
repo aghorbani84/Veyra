@@ -1,0 +1,85 @@
+name: Official engine configuration research
+
+# Only a config parser test; no tunnel, listener, application request, or egress.
+# A push of this workflow runs it on this branch. After merge it can be dispatched.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/official-engine-config.yml
+      - crates/engine/tests/xray_official_config.rs
+      - crates/engine/src/xray_config.rs
+
+permissions:
+  contents: read
+
+jobs:
+  validate-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master snapshot
+        with:
+          toolchain: 1.95.0
+      - name: Download and check exact official release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/veyra-engines"
+          mkdir -p "$work/aether" "$work/xray"
+          gh release download v2.5.0 -R CluvexStudio/Aether -D "$work" -p aether-linux-x86_64.tar.gz -p aether-linux-x86_64.tar.gz.sha256
+          gh release download v26.11.9 -R XTLS/Xray-core -D "$work" -p Xray-linux-64.zip -p Xray-linux-64.zip.dgst
+          cd "$work"
+          # These are GitHub API asset digests, also compared below to checksum
+          # files published in the same upstream release. No signature
+          # claim is made, and no downloaded archive is committed or uploaded.
+          aether_sha=9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3
+          xray_sha=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
+          echo "$aether_sha  aether-linux-x86_64.tar.gz" | sha256sum -c -
+          echo "$xray_sha  Xray-linux-64.zip" | sha256sum -c -
+          sha256sum -c aether-linux-x86_64.tar.gz.sha256
+          test "$(awk '$1 == "SHA2-256=" {print $2}' Xray-linux-64.zip.dgst)" = "$xray_sha"
+          echo 'Official release checksum files match their archives; signatures not checked.'
+          sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst
+          echo "::notice title=Archive checksums::Aether=$aether_sha Xray=$xray_sha; upstream checksum files match; no signature checked"
+          echo "::notice title=Checksum file hashes::$(sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst | tr '\n' ';')"
+          echo "::notice title=Upstream checksum contents::$(cat aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst | tr '\n' ';')"
+          echo "::notice title=Aether archive entries::$(tar -tzf aether-linux-x86_64.tar.gz | head -20 | tr '\n' ';')"
+          echo "::notice title=Xray archive entries::$(unzip -Z1 Xray-linux-64.zip | head -20 | tr '\n' ';')"
+          tar -tzf aether-linux-x86_64.tar.gz
+          unzip -l Xray-linux-64.zip
+          tar -xzf aether-linux-x86_64.tar.gz -C aether
+          unzip -q Xray-linux-64.zip -d xray
+          grep -Fq 'GNU AFFERO GENERAL PUBLIC LICENSE' aether/LICENSES/aether-LICENSE.txt
+          grep -Fq 'Mozilla Public License' xray/LICENSE
+          echo "::notice title=License inventory::Aether archive includes AGPL text and separate lyrebird and psiphon licenses/notices; Xray archive includes MPL text and geodata. Full transitive and redistribution audit remains open."
+          aether_bin=$(find "$work/aether" -type f -name aether -print -quit)
+          xray_bin=$(find "$work/xray" -type f -name xray -print -quit)
+          test -n "$aether_bin" && test -n "$xray_bin"
+          test -x "$aether_bin" && test -x "$xray_bin"
+          file "$aether_bin" "$xray_bin"
+          ldd "$aether_bin" || true
+          ldd "$xray_bin" || true
+          sha256sum "$aether_bin" "$xray_bin"
+          echo "::notice title=Bundled helper hashes::$(sha256sum aether/pt/lyrebird aether/pt/psiphon-tunnel-core | tr '\n' ';')"
+          echo "::notice title=Executable hashes::$(sha256sum "$aether_bin" "$xray_bin" | tr '\n' ';')"
+          echo "::notice title=Aether runtime::$(file "$aether_bin"); $(ldd "$aether_bin" 2>&1 | tr '\n' ';')"
+          echo "::notice title=Xray runtime::$(file "$xray_bin"); $(ldd "$xray_bin" 2>&1 | tr '\n' ';')"
+          aether_version=$("$aether_bin" --version)
+          xray_version=$("$xray_bin" version)
+          echo "$aether_version" | grep -Fx 'aether 2.5.0'
+          echo "$xray_version" | grep -F 'Xray 26.11.9'
+          echo "::notice title=Executable versions::$aether_version; $(echo "$xray_version" | head -1)"
+          "$aether_bin" --help >/dev/null
+          echo "VEYRA_XRAY_BIN=$xray_bin" >> "$GITHUB_ENV"
+      - name: Validate rendered and invalid configurations with official Xray
+        run: |
+          cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
+          echo "::notice title=Configuration validation::Generated renderer output accepted; invalid JSON and invalid protocol rejected by official Xray run -test. No application request was sent by the test; network activity was not independently monitored."
+      - name: Remove research artifacts
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/veyra-engines"

@@ -18,12 +18,12 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 - A loopback SOCKS5 byte-exchange primitive with fake-peer integration tests;
   it does **not** authenticate an origin or prove a working chain.
 - Checked-first batch bookkeeping (no worker scheduler or spare exits yet).
-- An experimental fixed-shape Xray JSON renderer and direct-child primitive,
-  neither validated against real cores or integrated into the application.
+- An experimental fixed-shape Xray JSON renderer and caller-polled two-child
+  supervisor. A single renderer sample passed the real Xray config checker;
+  no core supervision or data plane is integrated into the application.
   See the [Linux data-plane evidence and limits](docs/architecture/LINUX_DATA_PLANE.md)
   and [troubleshooting](docs/TROUBLESHOOTING.md).
-- A native Linux/Windows CI workflow; the previous foundation passed on both,
-  while this revision has not yet been verified in CI.
+- A native Linux/Windows CI workflow, passing for the tested branch revision.
 - Initial [reference investigation](docs/decisions/reference-investigation.md),
   [architecture](docs/architecture/overview.md),
   [threat model](docs/security/threat-model.md),
@@ -31,7 +31,7 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
   [implementation status](IMPLEMENTATION_STATUS.md).
 
 The model does not verify evidence itself and is **not** connected to real
-processes, probes, or system networking. It is not a proof of no direct egress.
+engines, chain-bound probes, or system networking. It is not a proof of no direct egress.
 
 ## Build and test
 
@@ -43,8 +43,8 @@ cargo run --locked -p veyra
 ```
 
 Linux x86_64 local tests and the release-profile build passed with Rust 1.95.0.
-The previous foundation passed native GitHub Actions checks on Linux and
-Windows; this revision has not yet run there. Device networking and release
+Branch revision `5a6d61d` passed native GitHub Actions checks on Linux and
+Windows. Device networking and release
 packaging have not been verified. No binaries or release packages are published
 by this repository at this stage. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -1,7 +1,8 @@
 //! Experimental, TCP-only, unauthenticated SOCKS exit configuration rendering.
 //!
-//! This is an independent implementation based on Xray v26.11.9 source. It is
-//! NOT validated by Xray, not safe to deploy, and is not wired to a launcher.
+//! This is an independent implementation based on Xray v26.11.9 source. One
+//! sample passed its config checker; runtime behavior is not verified, it is not
+//! safe to deploy, and it is not wired to a launcher.
 //! Chain integrity, confidentiality, endpoint ownership, actual DNS and egress
 //! are unverified. Never pass its output to a running Xray on the assumption
 //! that the configured chain is safe.
