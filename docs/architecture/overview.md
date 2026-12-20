@@ -16,7 +16,8 @@ This is a requirement, not a claim about the current project.
 
 ```text
 veyra (status binary) -> veyra-engine -> veyra-domain
-veyra-selection (independent pure decisions)
+veyra-selection (independent pure decisions and batch bookkeeping)
+veyra-probe (independent, bounded loopback SOCKS5 byte exchange)
 ```
 
 The controller models state transitions. An owner must serialize calls. Connect
@@ -47,3 +48,18 @@ The Windows design needs a WFP kill switch, Wintun, and exact proxy restoration.
 In both cases restoration must not overwrite later user changes. The helper must
 have a minimal authenticated, bounded protocol and no arbitrary command runner.
 See [threat model](../security/threat-model.md).
+
+## Probe and selection boundaries
+
+`veyra-probe` only dials a caller-selected loopback SOCKS5 socket and sends the
+destination name through it without local DNS. It bounds payloads, I/O deadlines
+and cancellation checks. It does not authenticate the remote origin or prove
+which process owns that socket. A matching byte sequence must never be used by
+itself to assert a connected or leak-free chain. Integration tests exercise fake
+loopback peers, not real Aether/Xray or OS routes.
+
+`CheckedBatch` provides immediate first-winner bookkeeping, invalidates late
+results and separates country-unknown from proxy failure. A partial batch
+cannot produce a failure-classification round. It does not spawn, cancel or
+await workers and does not build spares. Its caller must enforce those actions
+and supply authenticated chain- and country-bound evidence.
