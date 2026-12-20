@@ -1,6 +1,6 @@
 name: Official engine configuration research
 
-# Only a config parser test; no tunnel, listener, application request, or egress.
+# Parser and isolated loopback tests only; no real tunnel or external egress.
 # A push of this workflow runs it on this branch. After merge it can be dispatched.
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ on:
     paths:
       - .github/workflows/official-engine-config.yml
       - crates/engine/tests/xray_official_config.rs
+      - crates/engine/tests/xray_loopback_chain.rs
+      - crates/probe/**
       - crates/engine/src/xray_config.rs
 
 permissions:
@@ -80,6 +82,30 @@ jobs:
         run: |
           cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
           echo "::notice title=Configuration validation::Generated renderer output accepted; invalid JSON and invalid protocol rejected by official Xray run -test. No application request was sent by the test; network activity was not independently monitored."
+      - name: Test real Xray with fake peers in an isolated network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p veyra-engine --test xray_loopback_chain --no-run --message-format=json > "$RUNNER_TEMP/veyra-test-messages.json"
+          test_bin=$(python3 -c 'import json,sys; xs=(json.loads(x) for x in open(sys.argv[1])); print(next(x["executable"] for x in xs if x.get("reason")=="compiler-artifact" and x.get("target",{}).get("name")=="xray_loopback_chain" and x.get("executable")))' "$RUNNER_TEMP/veyra-test-messages.json")
+          test -x "$test_bin"
+          # Only the new network namespace is modified. No host routes, DNS,
+          # firewall, proxy settings, privileges or network interfaces change.
+          set +e
+          sudo unshare --net -- /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups env \
+              VEYRA_ISOLATED_NETNS=1 VEYRA_XRAY_BIN="$3" "$4" \
+              --ignored --exact official_xray_uses_entry_for_nested_socks_exchange --nocapture
+          ' bash "$(id -un)" "$(id -gn)" "$VEYRA_XRAY_BIN" "$test_bin" > "$RUNNER_TEMP/veyra-isolated-test.log" 2>&1
+          result=$?
+          cat "$RUNNER_TEMP/veyra-isolated-test.log"
+          if [ "$result" -ne 0 ]; then
+            python3 -c 'import sys; s=open(sys.argv[1]).read()[-8000:]; s=s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"); print("::error title=Isolated test failed::"+s)' "$RUNNER_TEMP/veyra-isolated-test.log"
+            exit "$result"
+          fi
+          echo "::notice title=Isolated Xray traffic test::Real Xray passed a SOCKS exchange via fake entry and fake exit in a loopback-only namespace; real Aether and external egress were not tested."
       - name: Remove research artifacts
         if: always()
         run: rm -rf "$RUNNER_TEMP/veyra-engines"

@@ -18,12 +18,18 @@ pub enum ConfigError {
 
 /// Inputs are deliberately narrow: no arbitrary JSON, outbound options,
 /// credentials, hostname lookups, UDP, IPv6 or additional routing rules.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct ExperimentalSocksChain {
     pub app_port: u16,
     pub entry_port: u16,
     pub exit_ip: Ipv4Addr,
     pub exit_port: u16,
+}
+
+impl std::fmt::Debug for ExperimentalSocksChain {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("ExperimentalSocksChain([REDACTED])")
+    }
 }
 
 impl ExperimentalSocksChain {
@@ -112,6 +118,7 @@ mod tests {
                 r#"{"type":"field","inboundTag":["app-in"],"outboundTag":"selected-exit"}]}}"#,
             )
         );
+        assert!(!format!("{:?}", sample()).contains("8.8.8.8"));
         assert!(!json.contains("freedom"));
         assert!(!json.contains("\"udp\":true"));
     }

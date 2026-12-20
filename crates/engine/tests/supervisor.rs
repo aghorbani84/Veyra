@@ -205,3 +205,71 @@ fn exit_readiness_timeout_stops_both_children() {
     assert_eq!(pair.modeled_state(), State::Failed);
     assert_eq!(pair.direct_child_ids(), (None, None));
 }
+
+#[test]
+fn background_monitor_detects_exit_without_caller_polling() {
+    use veyra_engine::monitor::PairMonitor;
+    let cancel = AtomicBool::new(false);
+    let mut pair = PairSupervisor::default();
+    entry(&mut pair, "wait", Duration::from_secs(2), &cancel);
+    pair.observe_entry_ready(&cancel).unwrap();
+    exit(&mut pair, "delayed_exit", Duration::from_secs(2), &cancel);
+    pair.observe_exit_ready(&cancel).unwrap();
+    pair.begin_verification(&cancel).unwrap();
+    let mut monitor = PairMonitor::start(pair, Duration::from_millis(20)).unwrap();
+    let report = monitor.wait(Duration::from_secs(3)).unwrap();
+    assert_eq!(report.reason, PairError::ExitExited(Some(23)));
+    assert_eq!(report.pair_state, PairState::Failed);
+    assert_eq!(report.modeled_state, State::Failed);
+    assert_eq!(report.remaining_children, (None, None));
+    assert_eq!(monitor.wait(Duration::ZERO), Ok(report));
+}
+
+#[test]
+fn background_monitor_cancellation_is_not_a_network_failure() {
+    use veyra_engine::monitor::{MonitorError, PairMonitor};
+    let cancel = AtomicBool::new(false);
+    let mut pair = PairSupervisor::default();
+    entry(&mut pair, "wait", Duration::from_secs(2), &cancel);
+    let mut monitor = PairMonitor::start(pair, Duration::from_millis(20)).unwrap();
+    assert_eq!(
+        monitor.wait(Duration::ZERO),
+        Err(MonitorError::WaitTimedOut)
+    );
+    assert_eq!(
+        monitor.wait(Duration::from_secs(31)),
+        Err(MonitorError::InvalidTimeout)
+    );
+    monitor.request_stop();
+    let report = monitor.wait(Duration::from_secs(3)).unwrap();
+    assert_eq!(report.reason, PairError::Cancelled);
+    assert_eq!(report.pair_state, PairState::Stopped);
+    assert_eq!(report.modeled_state, State::Disconnected);
+    assert_eq!(report.remaining_children, (None, None));
+}
+
+#[test]
+fn background_monitor_rejects_inactive_pair_and_invalid_intervals() {
+    use veyra_engine::monitor::{MonitorError, PairMonitor};
+    assert!(matches!(
+        PairMonitor::start(PairSupervisor::default(), Duration::from_millis(20)),
+        Err(MonitorError::Inactive)
+    ));
+    assert!(matches!(
+        PairMonitor::start(PairSupervisor::default(), Duration::ZERO),
+        Err(MonitorError::InvalidInterval)
+    ));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn dropping_background_monitor_stops_and_reaps_its_direct_child() {
+    use veyra_engine::monitor::PairMonitor;
+    let cancel = AtomicBool::new(false);
+    let mut pair = PairSupervisor::default();
+    entry(&mut pair, "wait", Duration::from_secs(2), &cancel);
+    let pid = pair.direct_child_ids().0.unwrap();
+    let monitor = PairMonitor::start(pair, Duration::from_millis(20)).unwrap();
+    drop(monitor);
+    assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
+}

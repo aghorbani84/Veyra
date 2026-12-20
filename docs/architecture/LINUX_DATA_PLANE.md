@@ -69,16 +69,18 @@ conflicting local ports; its denylist is not a complete global-address or
 endpoint-ownership check. One generated sample was accepted by the official
 Xray v26.11.9 config checker, not a security proof or launch authorization; see
 [Xray configuration validation](XRAY_CONFIGURATION_VALIDATION.md). A SOCKS
-exit without TLS/auth also exposes its onward leg to observation. No app code
-calls it, writes it to disk, starts Xray, or serves a proxy.
+exit without TLS/auth also exposes its onward leg to observation. The profile
+checker renders a candidate in memory but does not write a core config, start
+Xray, or serve a proxy.
 
 `PairSupervisor` coordinates two `ManagedChild` direct children, in tests only.
-Its caller reports readiness and must poll to discover exits and timeouts; it
+Its caller reports readiness; an optional owned `PairMonitor` can poll the pair
+in a background thread to discover direct-child exits and timeouts. The pair
 feeds only spawn/exit/cleanup transitions into the existing `Controller` and
 never marks entry traffic or `Connected`. It stops the dependent child before
 the entry on shutdown and discards output. It does not implement graceful
-SIGTERM, descendant termination, parent-crash handling, background monitoring,
-authenticated readiness, validated core launch, or any real chain. Aether
+SIGTERM, descendant termination, parent-crash handling, real-engine health
+verification, authenticated readiness, validated core launch, or any real chain. Aether
 includes optional helper processes, so direct-child cleanup is insufficient.
 Do not use this experimental API to run actual cores or expose a listener.
 
@@ -90,3 +92,14 @@ ownership and the precise chain; test egress with an independently controlled
 service; observe DNS and IPv4/IPv6 behavior; kill each core and monitor network
 sockets for fallback; repeat cancellation, recovery and shutdown under stress.
 Do not expose a serving listener until these gates and process-tree safety exist.
+
+## Narrow runtime evidence
+
+[Run 50650451317](https://github.com/aghorbani84/Veyra/actions/runs/50650451317)
+used official Xray v26.11.9 in an isolated loopback-only Linux network
+namespace. The Veyra probe completed a request through Xray to fake Aether and
+exit SOCKS peers; the fake entry observed the configured exit address and the
+fake exit observed the domain and application bytes. A second request did not
+succeed after the fake entry stopped. No real Aether, remote exit, DNS, final
+egress or packet-level direct-fallback test was involved. See
+[testing](../testing/README.md).

@@ -4,7 +4,9 @@
 //! chain-bound probes and live process supervision, never from the UI. Until
 //! those implementations exist, this crate must not be used to claim protection.
 
+pub mod monitor;
 pub mod process;
+pub mod profile;
 pub mod supervisor;
 pub mod xray_config;
 

@@ -21,8 +21,9 @@ caller-supplied readiness assertions as proof of a working tunnel.
 - **DNS or IPv6:** neither has been validated through a real chain. Local DNS,
   bootstrap, and unexpected Xray resolution can bypass the intended path.
 - **Startup / shutdown:** the experimental supervisor handles only direct test
-  children, by polling and force-killing. It does not manage descendants, issue
-  graceful signals, continuously monitor, establish real readiness, or guarantee
+  children, by polling and force-killing. An optional worker polls direct-child
+  state; it does not manage descendants, issue graceful signals, establish real
+  readiness, or guarantee
   cleanup after parent crash. Standard output and error from managed children
   are intentionally discarded and not available for troubleshooting.
 - **Missing tools:** if local `cargo fmt` or `cargo clippy` reports `no such
@@ -32,3 +33,8 @@ caller-supplied readiness assertions as proof of a working tunnel.
 
 Do not post configuration, authentication URLs, keys, WARP identities, or
 unredacted engine logs to public issues.
+
+- **Profile rejected:** `--check-profile` only accepts the non-secret, numeric
+  version-1 prototype format documented in the README. It is not a general
+  Xray JSON importer or credential store. Its read-only path checks are not
+  race-resistant against a malicious local process.
