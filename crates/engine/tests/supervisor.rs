@@ -236,6 +236,10 @@ fn background_monitor_cancellation_is_not_a_network_failure() {
         monitor.wait(Duration::ZERO),
         Err(MonitorError::WaitTimedOut)
     );
+    assert_eq!(
+        monitor.wait(Duration::from_secs(31)),
+        Err(MonitorError::InvalidTimeout)
+    );
     monitor.request_stop();
     let report = monitor.wait(Duration::from_secs(3)).unwrap();
     assert_eq!(report.reason, PairError::Cancelled);
@@ -255,4 +259,17 @@ fn background_monitor_rejects_inactive_pair_and_invalid_intervals() {
         PairMonitor::start(PairSupervisor::default(), Duration::ZERO),
         Err(MonitorError::InvalidInterval)
     ));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn dropping_background_monitor_stops_and_reaps_its_direct_child() {
+    use veyra_engine::monitor::PairMonitor;
+    let cancel = AtomicBool::new(false);
+    let mut pair = PairSupervisor::default();
+    entry(&mut pair, "wait", Duration::from_secs(2), &cancel);
+    let pid = pair.direct_child_ids().0.unwrap();
+    let monitor = PairMonitor::start(pair, Duration::from_millis(20)).unwrap();
+    drop(monitor);
+    assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
 }

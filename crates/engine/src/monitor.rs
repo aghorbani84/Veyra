@@ -14,10 +14,12 @@ use veyra_domain::State;
 
 const MIN_INTERVAL: Duration = Duration::from_millis(10);
 const MAX_INTERVAL: Duration = Duration::from_millis(250);
+const MAX_WAIT: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MonitorError {
     InvalidInterval,
+    InvalidTimeout,
     Inactive,
     Spawn(io::ErrorKind),
     WaitTimedOut,
@@ -96,6 +98,9 @@ impl PairMonitor {
     /// Wait for the single terminal report. A timeout leaves the worker running.
     /// The last report is cached so repeated calls are idempotent.
     pub fn wait(&mut self, timeout: Duration) -> Result<MonitorReport, MonitorError> {
+        if timeout > MAX_WAIT {
+            return Err(MonitorError::InvalidTimeout);
+        }
         if let Some(report) = self.report {
             return Ok(report);
         }
