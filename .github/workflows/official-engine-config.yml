@@ -47,6 +47,7 @@ jobs:
           sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst
           echo "::notice title=Archive checksums::Aether=$aether_sha Xray=$xray_sha; upstream checksum files match; no signature checked"
           echo "::notice title=Checksum file hashes::$(sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst | tr '\n' ';')"
+          echo "::notice title=Upstream checksum contents::$(cat aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst | tr '\n' ';')"
           echo "::notice title=Aether archive entries::$(tar -tzf aether-linux-x86_64.tar.gz | head -20 | tr '\n' ';')"
           echo "::notice title=Xray archive entries::$(unzip -Z1 Xray-linux-64.zip | head -20 | tr '\n' ';')"
           tar -tzf aether-linux-x86_64.tar.gz
