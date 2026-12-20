@@ -4,6 +4,8 @@
 //! chain-bound probes and live process supervision, never from the UI. Until
 //! those implementations exist, this crate must not be used to claim protection.
 
+#[cfg(target_os = "linux")]
+pub mod aether;
 pub mod monitor;
 pub mod process;
 pub mod profile;

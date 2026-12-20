@@ -1,9 +1,16 @@
 name: Official engine configuration research
 
-# Parser and isolated loopback tests only; no real tunnel or external egress.
+# Parser and isolated loopback tests; optional explicit real identity registration.
+# No tunnel or external egress verification.
 # A push of this workflow runs it on this branch. After merge it can be dispatched.
 on:
   workflow_dispatch:
+    inputs:
+      register_aether:
+        description: 'Contact WARP and create a disposable Aether identity on the runner'
+        required: true
+        type: boolean
+        default: false
   push:
     paths:
       - .github/workflows/official-engine-config.yml
@@ -78,6 +85,7 @@ jobs:
           echo "::notice title=Executable versions::$aether_version; $(echo "$xray_version" | head -1)"
           "$aether_bin" --help >/dev/null
           echo "VEYRA_XRAY_BIN=$xray_bin" >> "$GITHUB_ENV"
+          echo "VEYRA_AETHER_BIN=$aether_bin" >> "$GITHUB_ENV"
       - name: Validate rendered and invalid configurations with official Xray
         run: |
           cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
@@ -106,6 +114,37 @@ jobs:
             exit "$result"
           fi
           echo "::notice title=Isolated Xray traffic test::Real Xray passed a SOCKS exchange via fake entry and fake exit in a loopback-only namespace; real Aether and external egress were not tested."
+      - name: Exercise official Aether registration failure in an isolated namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p veyra-engine --test aether_official_registration --no-run --message-format=json > "$RUNNER_TEMP/veyra-aether-test-messages.json"
+          test_bin=$(python3 -c 'import json,sys; xs=(json.loads(x) for x in open(sys.argv[1])); print(next(x["executable"] for x in xs if x.get("reason")=="compiler-artifact" and x.get("target",{}).get("name")=="aether_official_registration" and x.get("executable")))' "$RUNNER_TEMP/veyra-aether-test-messages.json")
+          set +e
+          sudo unshare --net -- /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups env \
+              VEYRA_ISOLATED_NETNS=1 VEYRA_AETHER_BIN="$3" VEYRA_TEST_PARENT="$4" "$5" \
+              --ignored --exact official_aether_fails_closed_without_registration_network
+          ' bash "$(id -un)" "$(id -gn)" "$VEYRA_AETHER_BIN" "$RUNNER_TEMP/veyra-engines" "$test_bin" > "$RUNNER_TEMP/veyra-aether-isolated.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/veyra-aether-isolated.log"
+          if [ "$result" -ne 0 ]; then
+            python3 -c 'import sys; s=open(sys.argv[1]).read()[-8000:]; s=s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"); print("::error title=Isolated Aether test failed::"+s)' "$RUNNER_TEMP/veyra-aether-isolated.log"
+            exit "$result"
+          fi
+          echo "::notice title=Isolated Aether negative test::The verified v2.5.0 registration process exited without creating an identity in a loopback-only namespace; no external registration, tunnel, chain or egress was verified."
+      - name: Register a disposable Aether identity (explicit opt-in)
+        if: github.event_name == 'workflow_dispatch' && inputs.register_aether
+        timeout-minutes: 3
+        env:
+          VEYRA_ALLOW_REAL_AETHER_REGISTRATION: 'yes'
+          VEYRA_AETHER_IDENTITY_DIR: ${{ runner.temp }}/veyra-engines/disposable-identity
+        run: |
+          cargo test --locked -p veyra-engine --test aether_official_registration -- --ignored --exact official_aether_registers_masque_identity
+          echo "::notice title=Aether registration::Real v2.5.0 registration completed; no tunnel, proxy, chain, or egress was verified. Identity is deleted with runner artifacts."
       - name: Remove research artifacts
         if: always()
         run: rm -rf "$RUNNER_TEMP/veyra-engines"

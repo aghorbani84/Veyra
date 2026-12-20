@@ -13,6 +13,26 @@ fn fixture_dispatch() {
     match std::env::var("VEYRA_TEST_FIXTURE").as_deref() {
         Ok("wait") => std::thread::sleep(Duration::from_secs(5)),
         Ok("exit") => std::process::exit(23),
+        Ok("restricted-outer") => {
+            let program = std::env::current_exe().unwrap();
+            let args = ["--exact", "fixture_dispatch", "--nocapture"].map(OsString::from);
+            let env = [(
+                OsString::from("VEYRA_TEST_FIXTURE"),
+                OsString::from("restricted-inner"),
+            )];
+            let dir = std::env::temp_dir();
+            let mut child = ManagedChild::spawn_restricted(&program, &args, &env, &dir).unwrap();
+            assert_eq!(
+                child
+                    .wait_for_exit(Duration::from_secs(3), &AtomicBool::new(false))
+                    .unwrap(),
+                ChildState::Exited { code: Some(0) }
+            );
+        }
+        Ok("restricted-inner") => {
+            assert!(std::env::var_os("AETHER_ROUTE_DIRECT").is_none());
+            assert_eq!(std::env::current_dir().unwrap(), std::env::temp_dir());
+        }
         Ok("noisy") => {
             let output = [b'x'; 8192];
             for _ in 0..256 {
@@ -133,4 +153,16 @@ fn dropping_a_live_direct_child_kills_and_reaps_in_normal_case() {
     let id = child.id();
     drop(child);
     assert!(!Path::new(&format!("/proc/{id}")).exists());
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn restricted_child_does_not_inherit_engine_environment() {
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "fixture_dispatch", "--nocapture"])
+        .env("VEYRA_TEST_FIXTURE", "restricted-outer")
+        .env("AETHER_ROUTE_DIRECT", "enabled")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "nested fixture failed");
 }

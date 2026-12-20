@@ -6,8 +6,9 @@ Veyra is an early-stage Rust project for a Linux and Windows network chaining
 client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 
 > **Not a VPN or proxy yet.** The current executable is a development status
-> program. It does not run a networking core, route traffic, implement a kill
-> switch, or protect traffic. Do not rely on it for privacy or security.
+> program. An explicit experimental registration command can contact WARP,
+> but it does not start a tunnel, route traffic, implement a kill switch, or
+> protect traffic. Do not rely on it for privacy or security.
 
 ## What exists
 
@@ -25,6 +26,10 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
   no core supervision or data plane is integrated into the application.
   See the [Linux data-plane evidence and limits](docs/architecture/LINUX_DATA_PLANE.md)
   and [troubleshooting](docs/TROUBLESHOOTING.md).
+- An experimental Linux x86_64 Aether identity registration command, tested
+  with fake processes but **not yet verified with the real registration service**.
+  It neither starts a tunnel nor establishes a protected path. See
+  [registration safety and opt-in testing](docs/testing/README.md#aether-registration).
 - A native Linux/Windows CI workflow, passing for the tested branch revision.
 - Initial [reference investigation](docs/decisions/reference-investigation.md),
   [architecture](docs/architecture/overview.md),
@@ -32,8 +37,8 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
   [feature/validation matrix](docs/architecture/status.md), and
   [implementation status](IMPLEMENTATION_STATUS.md).
 
-The model does not verify evidence itself and is **not** connected to real
-engines, chain-bound probes, or system networking. It is not a proof of no direct egress.
+The model does not verify evidence itself and is **not** connected to a real
+engine tunnel, chain-bound probes, or system networking. It is not a proof of no direct egress.
 
 ## Build and test
 
