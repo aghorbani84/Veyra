@@ -26,10 +26,10 @@ pub enum ProfileError {
 /// Values contain no credentials. A parsed profile is only syntactically valid.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub struct Profile {
-    pub app_port: u16,
-    pub entry_port: u16,
-    pub exit_ip: Ipv4Addr,
-    pub exit_port: u16,
+    app_port: u16,
+    entry_port: u16,
+    exit_ip: Ipv4Addr,
+    exit_port: u16,
 }
 
 impl std::fmt::Debug for Profile {
