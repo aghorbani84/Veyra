@@ -23,7 +23,10 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
   background monitoring of two direct test children; neither starts real cores.
 - An experimental fixed-shape Xray JSON renderer and caller-polled two-child
   supervisor. A single renderer sample passed the real Xray config checker;
-  no core supervision or data plane is integrated into the application.
+  no core supervision or data plane is integrated into the application. On
+  Linux x86_64, `--check-xray-profile` stages the exact v26.11.9 binary and
+  invokes its parser on the generated configuration; this does not start a
+  proxy or prove the chain.
   See the [Linux data-plane evidence and limits](docs/architecture/LINUX_DATA_PLANE.md)
   and [troubleshooting](docs/TROUBLESHOOTING.md).
 - An experimental Linux x86_64 Aether identity registration command, tested
@@ -48,6 +51,8 @@ Install the pinned Rust stable toolchain in `rust-toolchain.toml`, then:
 cargo test --workspace --locked
 cargo run --locked -p veyra
 cargo run --locked -p veyra -- --check-profile /path/to/profile
+# Linux x86_64; requires the exact official Xray v26.11.9 executable:
+cargo run --locked -p veyra -- --check-xray-profile /path/to/profile /absolute/path/to/xray
 ```
 
 The optional profile checker accepts only this non-secret prototype format:
@@ -63,8 +68,8 @@ exit_port=19082
 The address is a syntax example, not a working exit. Unknown fields, including
 credential fields, are rejected. This is not an Xray JSON import, credential
 storage, endpoint verification or connection command. It reads only regular
-files with a size cap; its path checks are not race-resistant against a hostile
-local process. No engine is launched, and no connectivity is verified.
+files with a size cap; Linux rejects final-component symlinks without following
+and avoids blocking on FIFOs. Ancestor and same-user races remain. No engine is launched, and no connectivity is verified.
 
 Linux x86_64 local tests and the release-profile build passed with Rust 1.95.0.
 Branch revision `e9ef38e` passed native GitHub Actions checks on Linux and

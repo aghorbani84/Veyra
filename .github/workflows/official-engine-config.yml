@@ -84,7 +84,8 @@ jobs:
       - name: Validate rendered and invalid configurations with official Xray
         run: |
           cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
-          echo "::notice title=Configuration validation::Generated renderer output accepted; invalid JSON and invalid protocol rejected by official Xray run -test. No application request was sent by the test; network activity was not independently monitored."
+          cargo test --locked -p veyra --test xray_cli -- --ignored
+          echo "::notice title=Configuration validation::Generated renderer output accepted, including through the application CLI; invalid JSON and invalid protocol rejected by official Xray run -test. No application request was sent by the test; network activity was not independently monitored."
       - name: Test real Xray with fake peers in an isolated network namespace
         shell: bash
         run: |

@@ -11,6 +11,8 @@ pub mod process;
 pub mod profile;
 pub mod supervisor;
 pub mod xray_config;
+#[cfg(target_os = "linux")]
+pub mod xray_validate;
 
 use veyra_domain::{Generation, State};
 

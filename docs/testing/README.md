@@ -88,3 +88,16 @@ removes the research directory in its cleanup step; it must not be enabled
 without the operator's deliberate consent. No registration runs on ordinary
 pushes. A passing registration test would prove registration only, not a tunnel
 or independent final egress.
+
+## Application Xray profile validation
+
+The Linux x86_64 CLI `--check-xray-profile PROFILE ABS_XRAY` parses the strict
+non-secret profile, stages the exact checksum-matching v26.11.9 Linux binary in
+a private temporary directory, verifies its version, renders a fixed-shape
+configuration, and runs `xray run -test -c` with a cleared environment. The
+config is created mode 0600 and its contents and engine output are not logged.
+Cleanup is best effort: crash cleanup and hostile same-user or temporary-parent
+races are not prevented. A hash is not a publisher signature. This is a parser
+check, not a running proxy or evidence of protected egress. The official-engine
+workflow runs both the library and CLI checks on push and pull request; online
+Aether registration remains explicitly opt-in.

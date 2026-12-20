@@ -152,3 +152,24 @@ fn official_xray_accepts_renderer_and_rejects_invalid_config() {
         "invalid protocol unexpectedly accepted: {output}"
     );
 }
+
+#[test]
+#[ignore = "requires the exact official checksum-verified Xray release"]
+fn integrated_validator_accepts_profile_with_official_xray() {
+    use std::sync::atomic::AtomicBool;
+    use veyra_engine::{profile::Profile, xray_validate::validate_profile};
+    let binary = PathBuf::from(std::env::var_os("VEYRA_XRAY_BIN").expect("set VEYRA_XRAY_BIN"));
+    let profile = Profile::parse(
+        b"version=1\napp_port=19080\nentry_port=19081\nexit_ipv4=8.8.8.8\nexit_port=19082\n",
+    )
+    .unwrap();
+    assert_eq!(
+        validate_profile(
+            &binary,
+            profile,
+            Duration::from_secs(20),
+            &AtomicBool::new(false)
+        ),
+        Ok(())
+    );
+}

@@ -88,19 +88,7 @@ fn register_with_digest(
         return Err(RegistrationError::Cancelled);
     }
     let deadline = Instant::now() + timeout;
-    // Linux x86_64 O_NONBLOCK and O_NOFOLLOW: reject symlinks and prevent a
-    // substituted FIFO from blocking before its file type can be checked.
-    const O_NONBLOCK: i32 = 0x800;
-    const O_NOFOLLOW: i32 = 0x20000;
-    let source = OpenOptions::new()
-        .read(true)
-        .custom_flags(O_NONBLOCK | O_NOFOLLOW)
-        .open(binary)
-        .map_err(io_error)?;
-    let metadata = source.metadata().map_err(io_error)?;
-    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_BINARY {
-        return Err(RegistrationError::InvalidPath);
-    }
+    let source = open_engine_binary(binary)?;
     fs::DirBuilder::new()
         .mode(0o700)
         .create(new_dir)
@@ -115,34 +103,13 @@ fn register_with_digest(
     if !private_dir.is_dir() || private_dir.permissions().mode() & 0o077 != 0 {
         return Err(RegistrationError::InvalidPath);
     }
-    let staged_path = new_dir.join(".aether-verified-executable");
-    let mut staged_file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o700)
-        .open(&staged_path)
-        .map_err(io_error)?;
-    let staged = Staged(staged_path);
-    let mut source = source.take(MAX_BINARY + 1);
-    let mut copied = 0_u64;
-    let mut buffer = [0_u8; 65_536];
-    loop {
-        check_budget(deadline, cancelled)?;
-        let count = source.read(&mut buffer).map_err(io_error)?;
-        if count == 0 {
-            break;
-        }
-        copied += count as u64;
-        if copied > MAX_BINARY {
-            return Err(RegistrationError::UnverifiedBinary);
-        }
-        staged_file.write_all(&buffer[..count]).map_err(io_error)?;
-    }
-    if copied == 0 {
-        return Err(RegistrationError::UnverifiedBinary);
-    }
-    drop(staged_file);
-    verify_digest(&staged.0, expected_sha256, new_dir, deadline, cancelled)?;
+    let staged = stage_engine_binary(
+        source,
+        new_dir.join(".aether-verified-executable"),
+        expected_sha256,
+        deadline,
+        cancelled,
+    )?;
     let env = vec![
         (OsString::from("HOME"), new_dir.as_os_str().to_owned()),
         (OsString::from("PATH"), OsString::from("/usr/bin:/bin")),
@@ -190,7 +157,62 @@ fn register_with_digest(
     Ok(())
 }
 
-fn wait_child(
+/// Open a regular executable source without following the final symlink.
+pub(crate) fn open_engine_binary(binary: &Path) -> Result<File, RegistrationError> {
+    const O_NONBLOCK: i32 = 0x800;
+    const O_NOFOLLOW: i32 = 0x20000;
+    let source = OpenOptions::new()
+        .read(true)
+        .custom_flags(O_NONBLOCK | O_NOFOLLOW)
+        .open(binary)
+        .map_err(io_error)?;
+    let metadata = source.metadata().map_err(io_error)?;
+    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_BINARY {
+        return Err(RegistrationError::InvalidPath);
+    }
+    Ok(source)
+}
+
+/// Stage a previously opened binary into a private directory and verify the copy.
+pub(crate) fn stage_engine_binary(
+    source: File,
+    staged_path: PathBuf,
+    expected_sha256: &str,
+    deadline: Instant,
+    cancelled: &AtomicBool,
+) -> Result<Staged, RegistrationError> {
+    let mut staged_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o700)
+        .open(&staged_path)
+        .map_err(io_error)?;
+    let staged = Staged(staged_path);
+    let mut source = source.take(MAX_BINARY + 1);
+    let mut copied = 0_u64;
+    let mut buffer = [0_u8; 65_536];
+    loop {
+        check_budget(deadline, cancelled)?;
+        let count = source.read(&mut buffer).map_err(io_error)?;
+        if count == 0 {
+            break;
+        }
+        copied += count as u64;
+        if copied > MAX_BINARY {
+            return Err(RegistrationError::UnverifiedBinary);
+        }
+        staged_file.write_all(&buffer[..count]).map_err(io_error)?;
+    }
+    if copied == 0 {
+        return Err(RegistrationError::UnverifiedBinary);
+    }
+    drop(staged_file);
+    let dir = staged.0.parent().ok_or(RegistrationError::InvalidPath)?;
+    verify_digest(&staged.0, expected_sha256, dir, deadline, cancelled)?;
+    Ok(staged)
+}
+
+pub(crate) fn wait_child(
     child: &mut ManagedChild,
     deadline: Instant,
     cancel: &AtomicBool,
@@ -225,7 +247,10 @@ fn wait_child(
     }
 }
 
-fn check_budget(deadline: Instant, cancelled: &AtomicBool) -> Result<(), RegistrationError> {
+pub(crate) fn check_budget(
+    deadline: Instant,
+    cancelled: &AtomicBool,
+) -> Result<(), RegistrationError> {
     if cancelled.load(Ordering::Acquire) {
         return Err(RegistrationError::Cancelled);
     }
@@ -260,7 +285,7 @@ fn verify_digest(
     Ok(())
 }
 
-fn capture_bounded(
+pub(crate) fn capture_bounded(
     program: &Path,
     args: &[OsString],
     env: &[(OsString, OsString)],
@@ -307,7 +332,7 @@ fn capture_bounded(
     Ok(output)
 }
 
-struct Staged(PathBuf);
+pub(crate) struct Staged(pub(crate) PathBuf);
 impl Drop for Staged {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);

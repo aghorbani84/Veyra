@@ -1,4 +1,5 @@
 //! Development status, profile validation and opt-in Aether registration CLI.
+#[cfg(not(target_os = "linux"))]
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -25,6 +26,29 @@ fn main() -> ExitCode {
             }
         },
         #[cfg(target_os = "linux")]
+        [flag, path, binary] if flag == "--check-xray-profile" => {
+            use std::sync::atomic::AtomicBool;
+            use std::time::Duration;
+            match read_profile(Path::new(path)).and_then(|profile| {
+                veyra_engine::xray_validate::validate_profile(
+                    Path::new(binary),
+                    profile,
+                    Duration::from_secs(30),
+                    &AtomicBool::new(false),
+                )
+                .map_err(|_| ())
+            }) {
+                Ok(()) => {
+                    println!("Xray accepted the generated configuration. No tunnel, connectivity or protection was verified.");
+                    ExitCode::SUCCESS
+                }
+                Err(()) => {
+                    eprintln!("Profile or Xray validation failed; no input contents were logged. No tunnel was started.");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        #[cfg(target_os = "linux")]
         [flag, binary, dir] if flag == "--register-aether" => {
             use std::sync::atomic::AtomicBool;
             use std::time::Duration;
@@ -46,7 +70,7 @@ fn main() -> ExitCode {
         }
         _ => {
             #[cfg(target_os = "linux")]
-            eprintln!("Usage: veyra [--check-profile PATH | --register-aether ABS_BINARY NEW_ABS_DIRECTORY]");
+            eprintln!("Usage: veyra [--check-profile PATH | --check-xray-profile PATH ABS_XRAY | --register-aether ABS_BINARY NEW_ABS_DIRECTORY]");
             #[cfg(not(target_os = "linux"))]
             eprintln!("Usage: veyra [--check-profile PATH]");
             ExitCode::FAILURE
@@ -55,13 +79,32 @@ fn main() -> ExitCode {
 }
 
 fn check_profile(path: &Path) -> Result<(), ()> {
-    // A regular file is required. This is a read-only convenience command,
-    // not a race-resistant secret import or a secure storage mechanism.
-    let metadata = std::fs::symlink_metadata(path).map_err(|_| ())?;
-    if !metadata.file_type().is_file() {
-        return Err(());
-    }
-    let file = File::open(path).map_err(|_| ())?;
+    read_profile(path).map(|_| ())
+}
+
+fn read_profile(path: &Path) -> Result<Profile, ()> {
+    // Linux rejects a final symlink and opens nonblocking before checking type,
+    // so a concurrently substituted FIFO cannot hang the CLI. Ancestor races and
+    // hostile same-user modifications are still outside this check's scope.
+    #[cfg(target_os = "linux")]
+    let file = {
+        use std::os::unix::fs::OpenOptionsExt;
+        const O_NONBLOCK: i32 = 0x800;
+        const O_NOFOLLOW: i32 = 0x20000;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(O_NONBLOCK | O_NOFOLLOW)
+            .open(path)
+            .map_err(|_| ())?
+    };
+    #[cfg(not(target_os = "linux"))]
+    let file = {
+        let metadata = std::fs::symlink_metadata(path).map_err(|_| ())?;
+        if !metadata.file_type().is_file() {
+            return Err(());
+        }
+        File::open(path).map_err(|_| ())?
+    };
     if !file.metadata().map_err(|_| ())?.is_file() {
         return Err(());
     }
@@ -69,6 +112,5 @@ fn check_profile(path: &Path) -> Result<(), ()> {
     file.take((MAX_PROFILE_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
         .map_err(|_| ())?;
-    Profile::parse(&bytes).map_err(|_| ())?;
-    Ok(())
+    Profile::parse(&bytes).map_err(|_| ())
 }
