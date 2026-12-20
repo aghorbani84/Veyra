@@ -61,11 +61,23 @@ impl ManagedChild {
     /// path-ownership, executable-type or symlink verification. Arguments can be
     /// visible to other local processes and must not contain secrets.
     pub fn spawn(program: &Path, args: &[OsString]) -> Result<Self, ProcessError> {
+        Self::spawn_with_env(program, args, &[])
+    }
+
+    /// Like `spawn`, with explicitly supplied environment overrides. This does
+    /// not clear inherited variables, establish executable identity or constrain
+    /// behavior. Values and arguments must be treated as potentially sensitive.
+    pub fn spawn_with_env(
+        program: &Path,
+        args: &[OsString],
+        env: &[(OsString, OsString)],
+    ) -> Result<Self, ProcessError> {
         if !program.is_absolute() || !program.is_file() {
             return Err(ProcessError::InvalidProgram);
         }
         let child = Command::new(program)
             .args(args)
+            .envs(env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
