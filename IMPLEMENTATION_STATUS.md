@@ -20,12 +20,12 @@ proxy, or change OS networking. Explicit Aether registration contacts WARP. No r
 | DNS, IPv6 and leakage | BLOCKED | No real-chain DNS/IPv6 packet capture, OS leak test or independent egress. Fake SOCKS tests and source inspection are insufficient. |
 | Dioxus desktop UI | NOT IMPLEMENTED | Current binary is a development status/profile-check CLI. No frontend or UI tests. |
 | Packaging and release | NOT IMPLEMENTED | No packages, installer, SBOM, signing, automatic release or release candidate. No third-party binary is bundled. |
-| CI | COMPLETE AND VERIFIED | **UNIT VERIFIED / FAKE-PROCESS VERIFIED:** [Linux and Windows CI for `8a770de`](https://github.com/aghorbani84/Veyra/actions/runs/50651377772) passed fmt, all-target check, tests, Clippy and release builds. A [separate real-Xray research workflow](https://github.com/aghorbani84/Veyra/actions/runs/50650780888) passed. Subsequent commits require their own CI run. |
+| CI | COMPLETE AND VERIFIED | **UNIT VERIFIED / FAKE-PROCESS VERIFIED:** [Linux and Windows CI for `c370954`](https://github.com/aghorbani84/Veyra/actions/runs/50652383387) passed fmt, all-target check, tests, Clippy and release builds. A [separate real-Xray research workflow](https://github.com/aghorbani84/Veyra/actions/runs/50650780888) passed. Subsequent commits require their own CI run. |
 
 ## Local checks
 
 On Linux x86_64 with Rust 1.95.0 and Cargo 1.95.0: `cargo check --workspace
---all-targets`, `cargo test --workspace --locked` (66 passed, three opt-in
+--all-targets`, `cargo test --workspace --locked` (66 passed, four opt-in
 real-engine tests ignored), and `cargo build --workspace --release` passed. Local
 `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D
 warnings` returned exit 101 because pinned rustfmt/Clippy were unavailable; the

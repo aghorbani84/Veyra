@@ -67,7 +67,9 @@ The API can receive a cancellation flag; the CLI currently cannot.
 
 Fixture tests cover checksum and version rejection, environment isolation,
 private file permissions, missing/symlink identity, timeout and direct-child
-cancellation; they do not contact the actual service. To explicitly run the
+cancellation; they do not contact the actual service. The research workflow also
+attempts a negative registration test with official Aether in a loopback-only
+network namespace. Its outcome is not assumed before the workflow runs. To explicitly run the
 ignored real-service registration test on a disposable Linux machine with an
 independently obtained official binary and a **nonexistent**, private-parent
 identity directory:

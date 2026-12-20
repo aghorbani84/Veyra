@@ -114,6 +114,20 @@ jobs:
             exit "$result"
           fi
           echo "::notice title=Isolated Xray traffic test::Real Xray passed a SOCKS exchange via fake entry and fake exit in a loopback-only namespace; real Aether and external egress were not tested."
+      - name: Exercise official Aether registration failure in an isolated namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p veyra-engine --test aether_official_registration --no-run --message-format=json > "$RUNNER_TEMP/veyra-aether-test-messages.json"
+          test_bin=$(python3 -c 'import json,sys; xs=(json.loads(x) for x in open(sys.argv[1])); print(next(x["executable"] for x in xs if x.get("reason")=="compiler-artifact" and x.get("target",{}).get("name")=="aether_official_registration" and x.get("executable")))' "$RUNNER_TEMP/veyra-aether-test-messages.json")
+          sudo unshare --net -- /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups env \
+              VEYRA_ISOLATED_NETNS=1 VEYRA_AETHER_BIN="$3" VEYRA_TEST_PARENT="$4" "$5" \
+              --ignored --exact official_aether_fails_closed_without_registration_network
+          ' bash "$(id -un)" "$(id -gn)" "$VEYRA_AETHER_BIN" "$RUNNER_TEMP/veyra-engines" "$test_bin"
+          echo "::notice title=Isolated Aether negative test::The verified v2.5.0 registration process exited without creating an identity in a loopback-only namespace; no external registration, tunnel, chain or egress was verified."
       - name: Register a disposable Aether identity (explicit opt-in)
         if: github.event_name == 'workflow_dispatch' && inputs.register_aether
         timeout-minutes: 3
