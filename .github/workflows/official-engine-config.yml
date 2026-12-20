@@ -2,7 +2,7 @@ name: Official engine configuration research
 
 # Parser and isolated loopback tests; optional explicit real identity registration.
 # No tunnel or external egress verification.
-# A push of this workflow runs it on this branch. After merge it can be dispatched.
+# No-secret tests run on every push and pull request. Registration is manual opt-in.
 on:
   workflow_dispatch:
     inputs:
@@ -12,12 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    paths:
-      - .github/workflows/official-engine-config.yml
-      - crates/engine/tests/xray_official_config.rs
-      - crates/engine/tests/xray_loopback_chain.rs
-      - crates/probe/**
-      - crates/engine/src/xray_config.rs
+  pull_request:
 
 permissions:
   contents: read
