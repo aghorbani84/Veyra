@@ -1,14 +1,14 @@
 # Implementation status
 
 Updated 2026-12-20. **Veyra is not a working VPN or proxy and provides no
-network protection.** The CLI does not start networking engines, expose an
-application proxy, or change OS networking. No release candidate exists.
+network protection.** The CLI does not start a tunnel, expose an application
+proxy, or change OS networking. Explicit Aether registration contacts WARP. No release candidate exists.
 
 | Feature | Status | Verification level and evidence / limitation |
 |---|---|---|
 | Official engine artifacts | PARTIALLY IMPLEMENTED | **REAL-ENGINE VERIFIED:** official Aether v2.5.0 and Xray v26.11.9 Linux x86_64 archives matched published checksums on a temporary runner. No signature verified, complete distribution/license audit or bundled binaries. [Audit](docs/security/THIRD_PARTY_LICENSE_AUDIT.md). |
 | Xray configuration and runtime | PARTIALLY IMPLEMENTED | **REAL-ENGINE VERIFIED:** Xray accepted one generated config, rejected two invalid configs, and performed a nested SOCKS application exchange via fake peers in an isolated loopback-only namespace. [Research run](https://github.com/aghorbani84/Veyra/actions/runs/50650780888). This is not a real exit or egress. |
-| Aether configuration and readiness | NOT IMPLEMENTED | `--version`/`--help` were observed, but no actual configuration, WARP identity or tunnel has been validated or started by Veyra. |
+| Aether registration and readiness | PARTIALLY IMPLEMENTED | **FAKE-PROCESS VERIFIED:** opt-in Linux x86_64 registration stages the exact checksum-matching v2.5.0 executable and invokes its registration mode in a private directory. **Real registration not yet verified.** No tunnel, transport, chain or protection is started. See [test instructions](docs/testing/README.md#aether-registration) for important limitations. |
 | Full Aether → Xray chain and egress | BLOCKED | No controlled, credentialed exit and independently observable destination are available, and a complete end-to-end harness is not implemented. No real Aether chain, independent egress, leak test or real failure/recovery evidence. |
 | Local application proxy | NOT IMPLEMENTED | Veyra exposes no proxy. The existing SOCKS probe is a client; the isolated Xray listener is test-only. |
 | Direct-child supervision | PARTIALLY IMPLEMENTED | **FAKE-PROCESS VERIFIED:** lifecycle, ordered dependent teardown, bounded direct-child waits, cancellation, nonzero exits and background polling worker. No real engine readiness, graceful shutdown, process-tree, crash cleanup or production launch integration. |
@@ -20,13 +20,13 @@ application proxy, or change OS networking. No release candidate exists.
 | DNS, IPv6 and leakage | BLOCKED | No real-chain DNS/IPv6 packet capture, OS leak test or independent egress. Fake SOCKS tests and source inspection are insufficient. |
 | Dioxus desktop UI | NOT IMPLEMENTED | Current binary is a development status/profile-check CLI. No frontend or UI tests. |
 | Packaging and release | NOT IMPLEMENTED | No packages, installer, SBOM, signing, automatic release or release candidate. No third-party binary is bundled. |
-| CI | COMPLETE AND VERIFIED | **UNIT VERIFIED / FAKE-PROCESS VERIFIED:** [Linux and Windows CI for `e9ef38e`](https://github.com/aghorbani84/Veyra/actions/runs/50650780887) passed fmt, all-target check, tests, Clippy and release builds. A [separate real-Xray research workflow](https://github.com/aghorbani84/Veyra/actions/runs/50650780888) passed. Subsequent commits require their own CI run. |
+| CI | COMPLETE AND VERIFIED | **UNIT VERIFIED / FAKE-PROCESS VERIFIED:** [Linux and Windows CI for `8a770de`](https://github.com/aghorbani84/Veyra/actions/runs/50651377772) passed fmt, all-target check, tests, Clippy and release builds. A [separate real-Xray research workflow](https://github.com/aghorbani84/Veyra/actions/runs/50650780888) passed. Subsequent commits require their own CI run. |
 
 ## Local checks
 
 On Linux x86_64 with Rust 1.95.0 and Cargo 1.95.0: `cargo check --workspace
---all-targets`, `cargo test --workspace --locked` (57 passed, two opt-in
-real-Xray tests ignored), and `cargo build --workspace --release` passed. Local
+--all-targets`, `cargo test --workspace --locked` (66 passed, three opt-in
+real-engine tests ignored), and `cargo build --workspace --release` passed. Local
 `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D
 warnings` returned exit 101 because pinned rustfmt/Clippy were unavailable; the
 corresponding checks passed on the pinned GitHub CI revision linked above.

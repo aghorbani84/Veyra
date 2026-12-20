@@ -1,8 +1,9 @@
 //! Direct-child lifecycle primitive; not an Aether/Xray supervisor.
 //!
-//! This module neither verifies binaries nor confines network access. It must not
-//! be used to launch cores until signed/hashed artifacts, safe configuration,
-//! readiness, process-tree ownership and crash recovery are implemented.
+//! This module neither verifies binaries nor confines network access. It is not
+//! suitable for tunnel supervision: readiness, process-tree ownership and crash
+//! recovery are not implemented. The experimental Aether registration adapter
+//! verifies its executable separately and only manages a direct child.
 //! In particular, observing a live child is not proof of a working chain.
 
 use std::ffi::OsString;
@@ -84,6 +85,67 @@ impl ManagedChild {
             .spawn()
             .map_err(io_error)?;
         Ok(Self { child })
+    }
+
+    /// Spawn with only the specified environment and working directory. This
+    /// controls inherited settings, but does not authenticate the executable,
+    /// manage descendants, or confer network protection.
+    pub fn spawn_restricted(
+        program: &Path,
+        args: &[OsString],
+        env: &[(OsString, OsString)],
+        working_dir: &Path,
+    ) -> Result<Self, ProcessError> {
+        if !program.is_absolute()
+            || !program.is_file()
+            || !working_dir.is_absolute()
+            || !working_dir.is_dir()
+        {
+            return Err(ProcessError::InvalidProgram);
+        }
+        let child = Command::new(program)
+            .args(args)
+            .env_clear()
+            .envs(env.iter().map(|(key, value)| (key, value)))
+            .current_dir(working_dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(io_error)?;
+        Ok(Self { child })
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn spawn_restricted_capture(
+        program: &Path,
+        args: &[OsString],
+        env: &[(OsString, OsString)],
+        working_dir: &Path,
+        stdin: Stdio,
+    ) -> Result<(Self, std::process::ChildStdout), ProcessError> {
+        if !program.is_absolute()
+            || !program.is_file()
+            || !working_dir.is_absolute()
+            || !working_dir.is_dir()
+        {
+            return Err(ProcessError::InvalidProgram);
+        }
+        let mut child = Command::new(program)
+            .args(args)
+            .env_clear()
+            .envs(env.iter().map(|(key, value)| (key, value)))
+            .current_dir(working_dir)
+            .stdin(stdin)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(io_error)?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or(ProcessError::Io(io::ErrorKind::BrokenPipe))?;
+        Ok((Self { child }, stdout))
     }
 
     /// The OS identifier for diagnostic correlation, not proof of ownership

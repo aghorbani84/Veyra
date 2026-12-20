@@ -1,9 +1,16 @@
 name: Official engine configuration research
 
-# Parser and isolated loopback tests only; no real tunnel or external egress.
+# Parser and isolated loopback tests; optional explicit real identity registration.
+# No tunnel or external egress verification.
 # A push of this workflow runs it on this branch. After merge it can be dispatched.
 on:
   workflow_dispatch:
+    inputs:
+      register_aether:
+        description: 'Contact WARP and create a disposable Aether identity on the runner'
+        required: true
+        type: boolean
+        default: false
   push:
     paths:
       - .github/workflows/official-engine-config.yml
@@ -78,6 +85,7 @@ jobs:
           echo "::notice title=Executable versions::$aether_version; $(echo "$xray_version" | head -1)"
           "$aether_bin" --help >/dev/null
           echo "VEYRA_XRAY_BIN=$xray_bin" >> "$GITHUB_ENV"
+          echo "VEYRA_AETHER_BIN=$aether_bin" >> "$GITHUB_ENV"
       - name: Validate rendered and invalid configurations with official Xray
         run: |
           cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
@@ -106,6 +114,15 @@ jobs:
             exit "$result"
           fi
           echo "::notice title=Isolated Xray traffic test::Real Xray passed a SOCKS exchange via fake entry and fake exit in a loopback-only namespace; real Aether and external egress were not tested."
+      - name: Register a disposable Aether identity (explicit opt-in)
+        if: github.event_name == 'workflow_dispatch' && inputs.register_aether
+        timeout-minutes: 3
+        env:
+          VEYRA_ALLOW_REAL_AETHER_REGISTRATION: 'yes'
+          VEYRA_AETHER_IDENTITY_DIR: ${{ runner.temp }}/veyra-engines/disposable-identity
+        run: |
+          cargo test --locked -p veyra-engine --test aether_official_registration -- --ignored --exact official_aether_registers_masque_identity
+          echo "::notice title=Aether registration::Real v2.5.0 registration completed; no tunnel, proxy, chain, or egress was verified. Identity is deleted with runner artifacts."
       - name: Remove research artifacts
         if: always()
         run: rm -rf "$RUNNER_TEMP/veyra-engines"

@@ -34,3 +34,55 @@ user-controlled actual exit and independent destination/egress observation.
 The latest branch CI result and local tool limitations are recorded in
 [implementation status](../../IMPLEMENTATION_STATUS.md). Never run privileged
 host-network tests against a developer's routes, DNS, firewall or TUN device.
+
+## Aether registration
+
+On Linux x86_64 only, `veyra --register-aether ABS_BINARY NEW_ABS_DIRECTORY`
+is an **experimental opt-in** operation that contacts Cloudflare's WARP
+registration service, creates an identity, and writes credentials to the new
+directory. It starts no tunnel, proxy, or chain and confers no protection.
+There is no real-service success evidence yet. Check the service's applicable
+terms and choose a private, trusted local parent directory before running it.
+Do not use a privileged account or network-mounted/shared directories.
+
+The adapter copies a regular non-symlink input to a new 0700 directory, checks
+its SHA-256 against the exact Aether v2.5.0 Linux x86_64 executable measured
+from the upstream checksum-matching release archive, verifies `--version`, and
+runs upstream `--register masque --masque-config ...`. Hashing depends on the
+trusted local `/usr/bin/sha256sum`. The original upstream archive and its
+checksum matched; no publisher signature was checked. No engine is downloaded
+or redistributed by this command. The child environment is cleared, the
+upstream output is discarded, the identity must be a nonempty regular file
+with mode at most 0600, and it is never printed. Same-user attacks, hostile
+parent path races, ACLs, backups and other local access are not prevented.
+
+The operation has a maximum 120-second polling deadline (filesystem and kernel
+operations can block beyond it). Cancellation and timeout force-kill the direct
+child, not its descendants. The CLI has no signal-handler integration and
+cannot guarantee cleanup on termination or parent crash. Neither graceful
+process-tree shutdown nor erasure of secrets is guaranteed. On failure the
+new directory, possibly containing partial credentials, is deliberately left
+for the caller to inspect and remove securely. Never upload it or add it to Git.
+The API can receive a cancellation flag; the CLI currently cannot.
+
+Fixture tests cover checksum and version rejection, environment isolation,
+private file permissions, missing/symlink identity, timeout and direct-child
+cancellation; they do not contact the actual service. To explicitly run the
+ignored real-service registration test on a disposable Linux machine with an
+independently obtained official binary and a **nonexistent**, private-parent
+identity directory:
+
+```sh
+VEYRA_ALLOW_REAL_AETHER_REGISTRATION=yes \
+VEYRA_AETHER_BIN=/absolute/path/to/aether \
+VEYRA_AETHER_IDENTITY_DIR=/absolute/private/parent/new-identity \
+cargo test --locked -p veyra-engine --test aether_official_registration -- \
+  --ignored --exact official_aether_registers_masque_identity
+```
+
+The manual official-engine workflow also exposes a `register_aether` boolean,
+default false. Enabling it creates a disposable identity on the runner and
+removes the research directory in its cleanup step; it must not be enabled
+without the operator's deliberate consent. No registration runs on ordinary
+pushes. A passing registration test would prove registration only, not a tunnel
+or independent final egress.

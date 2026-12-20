@@ -1,4 +1,4 @@
-//! Deliberately non-networking status and experimental profile validation CLI.
+//! Development status, profile validation and opt-in Aether registration CLI.
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -10,7 +10,7 @@ fn main() -> ExitCode {
     match args.as_slice() {
         [] => {
             let controller = veyra_engine::Controller::default();
-            println!("Veyra — development foundation; no networking is implemented.");
+            println!("Veyra — development foundation; no network protection is implemented.");
             println!("State: {:?}. Traffic is not protected.", controller.state());
             ExitCode::SUCCESS
         }
@@ -24,7 +24,30 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        #[cfg(target_os = "linux")]
+        [flag, binary, dir] if flag == "--register-aether" => {
+            use std::sync::atomic::AtomicBool;
+            use std::time::Duration;
+            match veyra_engine::aether::register_identity(
+                Path::new(binary),
+                Path::new(dir),
+                Duration::from_secs(120),
+                &AtomicBool::new(false),
+            ) {
+                Ok(()) => {
+                    println!("Aether registration finished. No tunnel was started; traffic is not protected.");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("Aether registration failed: {error:?}. No tunnel was started. The requested directory may remain.");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         _ => {
+            #[cfg(target_os = "linux")]
+            eprintln!("Usage: veyra [--check-profile PATH | --register-aether ABS_BINARY NEW_ABS_DIRECTORY]");
+            #[cfg(not(target_os = "linux"))]
             eprintln!("Usage: veyra [--check-profile PATH]");
             ExitCode::FAILURE
         }
