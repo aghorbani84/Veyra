@@ -1,0 +1,12 @@
+[package]
+name = "veyra"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+veyra-engine = { path = "../../crates/engine" }
+
+[lints]
+workspace = true
