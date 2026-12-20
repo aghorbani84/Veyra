@@ -99,5 +99,7 @@ config is created mode 0600 and its contents and engine output are not logged.
 Cleanup is best effort: crash cleanup and hostile same-user or temporary-parent
 races are not prevented. A hash is not a publisher signature. This is a parser
 check, not a running proxy or evidence of protected egress. The official-engine
-workflow runs both the library and CLI checks on push and pull request; online
-Aether registration remains explicitly opt-in.
+workflow runs both the library and CLI checks on push and pull request; [run
+50653262525](https://github.com/aghorbani84/Veyra/actions/runs/50653262525)
+passed both with official Xray. Online Aether registration remains explicitly
+opt-in.
