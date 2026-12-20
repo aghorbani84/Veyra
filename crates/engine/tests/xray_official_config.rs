@@ -44,6 +44,7 @@ fn validate(program: &Path, config: &Path) -> (ExitStatus, String) {
     let mut child = Command::new(program)
         .args(["run", "-test", "-c"])
         .arg(config)
+        .env_clear()
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -114,6 +115,9 @@ fn official_xray_accepts_renderer_and_rejects_invalid_config() {
     .unwrap();
     let valid = Config::create(&valid);
     let invalid = Config::create("{ invalid json");
+    let invalid_protocol = Config::create(
+        r#"{"inbounds":[{"listen":"127.0.0.1","port":19080,"protocol":"definitely-not-a-protocol"}]}"#,
+    );
     let (status, output) = validate(&binary, &valid.0);
     assert!(
         status.success(),
@@ -123,5 +127,10 @@ fn official_xray_accepts_renderer_and_rejects_invalid_config() {
     assert!(
         !status.success(),
         "invalid configuration unexpectedly accepted: {output}"
+    );
+    let (status, output) = validate(&binary, &invalid_protocol.0);
+    assert!(
+        !status.success(),
+        "invalid protocol unexpectedly accepted: {output}"
     );
 }

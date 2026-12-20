@@ -53,6 +53,9 @@ jobs:
           unzip -l Xray-linux-64.zip
           tar -xzf aether-linux-x86_64.tar.gz -C aether
           unzip -q Xray-linux-64.zip -d xray
+          grep -Fq 'GNU AFFERO GENERAL PUBLIC LICENSE' aether/LICENSES/aether-LICENSE.txt
+          grep -Fq 'Mozilla Public License' xray/LICENSE
+          echo "::notice title=License inventory::Aether archive includes AGPL text and separate lyrebird and psiphon licenses/notices; Xray archive includes MPL text and geodata. Full transitive and redistribution audit remains open."
           aether_bin=$(find "$work/aether" -type f -name aether -print -quit)
           xray_bin=$(find "$work/xray" -type f -name xray -print -quit)
           test -n "$aether_bin" && test -n "$xray_bin"
@@ -61,6 +64,7 @@ jobs:
           ldd "$aether_bin" || true
           ldd "$xray_bin" || true
           sha256sum "$aether_bin" "$xray_bin"
+          echo "::notice title=Bundled helper hashes::$(sha256sum aether/pt/lyrebird aether/pt/psiphon-tunnel-core | tr '\n' ';')"
           echo "::notice title=Executable hashes::$(sha256sum "$aether_bin" "$xray_bin" | tr '\n' ';')"
           echo "::notice title=Aether runtime::$(file "$aether_bin"); $(ldd "$aether_bin" 2>&1 | tr '\n' ';')"
           echo "::notice title=Xray runtime::$(file "$xray_bin"); $(ldd "$xray_bin" 2>&1 | tr '\n' ';')"
@@ -74,7 +78,7 @@ jobs:
       - name: Validate rendered and invalid configurations with official Xray
         run: |
           cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
-          echo "::notice title=Configuration validation::Generated renderer output accepted; invalid JSON rejected by official Xray run -test. No network request was made."
+          echo "::notice title=Configuration validation::Generated renderer output accepted; invalid JSON and invalid protocol rejected by official Xray run -test. No network request was made."
       - name: Remove research artifacts
         if: always()
         run: rm -rf "$RUNNER_TEMP/veyra-engines"
