@@ -1,0 +1,67 @@
+name: Official engine configuration research
+
+# Only a config parser test; no tunnel, listener, application request, or egress.
+# A push of this workflow runs it on this branch. After merge it can be dispatched.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/official-engine-config.yml
+      - crates/engine/tests/xray_official_config.rs
+      - crates/engine/src/xray_config.rs
+
+permissions:
+  contents: read
+
+jobs:
+  validate-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master snapshot
+        with:
+          toolchain: 1.95.0
+      - name: Download and check exact official release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/veyra-engines"
+          mkdir -p "$work/aether" "$work/xray"
+          gh release download v2.5.0 -R CluvexStudio/Aether -D "$work" -p aether-linux-x86_64.tar.gz -p aether-linux-x86_64.tar.gz.sha256
+          gh release download v26.11.9 -R XTLS/Xray-core -D "$work" -p Xray-linux-64.zip -p Xray-linux-64.zip.dgst
+          cd "$work"
+          # These are GitHub API asset digests, independently compared below to
+          # checksum files published in the same upstream release. No signature
+          # claim is made, and no downloaded archive is committed or uploaded.
+          aether_sha=9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3
+          xray_sha=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
+          echo "$aether_sha  aether-linux-x86_64.tar.gz" | sha256sum -c -
+          echo "$xray_sha  Xray-linux-64.zip" | sha256sum -c -
+          grep -Fqi "$aether_sha" aether-linux-x86_64.tar.gz.sha256
+          grep -Fqi "$xray_sha" Xray-linux-64.zip.dgst
+          echo 'Official release checksum files match their archives; signatures not checked.'
+          sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst
+          tar -tzf aether-linux-x86_64.tar.gz
+          unzip -l Xray-linux-64.zip
+          tar -xzf aether-linux-x86_64.tar.gz -C aether
+          unzip -q Xray-linux-64.zip -d xray
+          aether_bin=$(find "$work/aether" -type f -name aether -print -quit)
+          xray_bin=$(find "$work/xray" -type f -name xray -print -quit)
+          test -n "$aether_bin" && test -n "$xray_bin"
+          test -x "$aether_bin" && test -x "$xray_bin"
+          file "$aether_bin" "$xray_bin"
+          ldd "$aether_bin" || true
+          ldd "$xray_bin" || true
+          sha256sum "$aether_bin" "$xray_bin"
+          "$aether_bin" --help >/dev/null
+          "$xray_bin" version
+          echo "VEYRA_XRAY_BIN=$xray_bin" >> "$GITHUB_ENV"
+      - name: Validate rendered and invalid configurations with official Xray
+        run: cargo test --locked -p veyra-engine --test xray_official_config -- --ignored --nocapture
+      - name: Remove research artifacts
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/veyra-engines"
