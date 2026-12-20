@@ -1,5 +1,7 @@
 //! Pure, deterministic decision primitives. No probing or networking occurs here.
 
+pub mod batch;
+
 use std::collections::HashSet;
 
 /// Reference baselines, not calibrated Veyra performance claims.

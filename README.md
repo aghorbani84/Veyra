@@ -15,11 +15,16 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 - Attempt and candidate tokens to reject stale or mismatched modeled evidence.
 - Pure decision primitives for outage classification, received-traffic learning,
   and bounded recovery plans, with unit tests.
-- A native Linux/Windows CI workflow (not yet observed running).
+- A loopback SOCKS5 byte-exchange primitive with fake-peer integration tests;
+  it does **not** authenticate an origin or prove a working chain.
+- Checked-first batch bookkeeping (no worker scheduler or spare exits yet).
+- A native Linux/Windows CI workflow; the previous foundation passed on both,
+  while this revision has not yet been verified in CI.
 - Initial [reference investigation](docs/decisions/reference-investigation.md),
   [architecture](docs/architecture/overview.md),
-  [threat model](docs/security/threat-model.md), and
-  [feature/validation matrix](docs/architecture/status.md).
+  [threat model](docs/security/threat-model.md),
+  [feature/validation matrix](docs/architecture/status.md), and
+  [implementation status](IMPLEMENTATION_STATUS.md).
 
 The model does not verify evidence itself and is **not** connected to real
 processes, probes, or system networking. It is not a proof of no direct egress.
@@ -34,7 +39,8 @@ cargo run --locked -p veyra
 ```
 
 Linux x86_64 local tests and the release-profile build passed with Rust 1.95.0.
-Windows, the configured GitHub Actions workflow, device networking, and release
+The previous foundation passed native GitHub Actions checks on Linux and
+Windows; this revision has not yet run there. Device networking and release
 packaging have not been verified. No binaries or release packages are published
 by this repository at this stage. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

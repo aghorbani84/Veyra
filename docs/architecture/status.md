@@ -9,7 +9,9 @@ observed. Unit tests cover only pure models and cannot prove device behavior.
 | Outage, ghost and learning decisions | partial | yes, Linux | no | no | no | no |
 | Bounded unique recovery plan | yes, pure function | yes, Linux | no | no | no | no |
 | Core supervision and verified chain | no | no | no | no | no | no |
-| Exit parsing, checked-first and spares | no | no | no | no | no | no |
+| Checked-first batch decisions | partial | yes, Linux | no | no | no | no |
+| Loopback SOCKS exchange | partial | no | fake peer, Linux | no | no | no |
+| Exit parsing, probe workers and spares | no | no | no | no | no | no |
 | Subscriptions and persistent secrets | no | no | no | no | no | no |
 | Linux TUN, routes, DNS, nftables and helper | no | no | no | no | no | no |
 | Windows Wintun, WFP, proxy and helper | no | no | no | no | no | no |
@@ -28,7 +30,6 @@ observed. Unit tests cover only pure models and cannot prove device behavior.
 - Native CI and real devices must pass; packaging, uninstall, checksums, SBOM,
   attestations, signing policy and release assets must be independently checked.
 
-Local Linux validation: `cargo test --workspace --locked` (11 unit tests) and
-`cargo build --release --workspace --locked`, Rust 1.95.0. No Windows runner,
-physical network, release artifact, CI execution, benchmark or leak test has
-been validated. The 1.95.0 rustfmt and Clippy tools were not available locally.
+Previous foundation commit passed native Linux and Windows CI. This revision
+has not run in CI or on Windows. Current local test counts, exact limitations
+and blockers are tracked in [IMPLEMENTATION_STATUS.md](../../IMPLEMENTATION_STATUS.md).

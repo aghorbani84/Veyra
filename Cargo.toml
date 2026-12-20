@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/veyra", "crates/domain", "crates/engine", "crates/selection"]
+members = ["apps/veyra", "crates/domain", "crates/engine", "crates/selection", "crates/probe"]
 resolver = "2"
 
 [workspace.package]
