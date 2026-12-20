@@ -103,3 +103,13 @@ workflow runs both the library and CLI checks on push and pull request; [run
 50653262525](https://github.com/aghorbani84/Veyra/actions/runs/50653262525)
 passed both with official Xray. Online Aether registration remains explicitly
 opt-in.
+
+### Aether listener versus transport
+
+[Run 50653439434](https://github.com/aghorbani84/Veyra/actions/runs/50653439434)
+started the checksum-matching official Aether v2.5.0 in an isolated
+loopback-only namespace, with a local unresponsive API and no identity. Its SOCKS
+TCP listener opened, but a SOCKS handshake did not complete during the bounded
+observation and no identity was created. This confirms a listening port is not
+tunnel readiness in that scenario. It is not a successful registration, a WARP
+transport test, an authenticated response, or independent egress evidence.
