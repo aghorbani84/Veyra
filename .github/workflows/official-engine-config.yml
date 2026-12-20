@@ -120,13 +120,21 @@ jobs:
           set -euo pipefail
           cargo test --locked -p veyra-engine --test aether_official_registration --no-run --message-format=json > "$RUNNER_TEMP/veyra-aether-test-messages.json"
           test_bin=$(python3 -c 'import json,sys; xs=(json.loads(x) for x in open(sys.argv[1])); print(next(x["executable"] for x in xs if x.get("reason")=="compiler-artifact" and x.get("target",{}).get("name")=="aether_official_registration" and x.get("executable")))' "$RUNNER_TEMP/veyra-aether-test-messages.json")
+          set +e
           sudo unshare --net -- /bin/bash -c '
             set -euo pipefail
             ip link set lo up
             exec setpriv --reuid "$1" --regid "$2" --init-groups env \
               VEYRA_ISOLATED_NETNS=1 VEYRA_AETHER_BIN="$3" VEYRA_TEST_PARENT="$4" "$5" \
               --ignored --exact official_aether_fails_closed_without_registration_network
-          ' bash "$(id -un)" "$(id -gn)" "$VEYRA_AETHER_BIN" "$RUNNER_TEMP/veyra-engines" "$test_bin"
+          ' bash "$(id -un)" "$(id -gn)" "$VEYRA_AETHER_BIN" "$RUNNER_TEMP/veyra-engines" "$test_bin" > "$RUNNER_TEMP/veyra-aether-isolated.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/veyra-aether-isolated.log"
+          if [ "$result" -ne 0 ]; then
+            python3 -c 'import sys; s=open(sys.argv[1]).read()[-8000:]; s=s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"); print("::error title=Isolated Aether test failed::"+s)' "$RUNNER_TEMP/veyra-aether-isolated.log"
+            exit "$result"
+          fi
           echo "::notice title=Isolated Aether negative test::The verified v2.5.0 registration process exited without creating an identity in a loopback-only namespace; no external registration, tunnel, chain or egress was verified."
       - name: Register a disposable Aether identity (explicit opt-in)
         if: github.event_name == 'workflow_dispatch' && inputs.register_aether
