@@ -30,6 +30,6 @@ observed. Unit tests cover only pure models and cannot prove device behavior.
 - Native CI and real devices must pass; packaging, uninstall, checksums, SBOM,
   attestations, signing policy and release assets must be independently checked.
 
-Previous foundation commit passed native Linux and Windows CI. This revision
-has not run in CI or on Windows. Current local test counts, exact limitations
+Branch revision `5a6d61d` passed native Linux and Windows CI. This table is a
+high-level historical overview; the current detailed matrix is authoritative. Current local test counts, exact limitations
 and blockers are tracked in [IMPLEMENTATION_STATUS.md](../../IMPLEMENTATION_STATUS.md).

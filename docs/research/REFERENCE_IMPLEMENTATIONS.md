@@ -44,6 +44,34 @@ Source checked at Aether **v2.5.0** commit `88393a60b4976f334446ce59f125fa7426fa
 Xray **v26.11.9** commit `676eaf66f8f05d4d558ee7a74b4736623d3feeb9`, and
 WayOut commit `3743357d9952557d38b6db4422e6cff3e5b550e91e9fabf06393b10f0f48bb34`.
 See [Linux data plane](../architecture/LINUX_DATA_PLANE.md) for socket ordering,
-resolution hazards, source paths, and explicit unverified claims. No real
-core executable was downloaded, run, or integrated. Source inspection does not
-establish actual executable behavior or platform compatibility.
+resolution hazards, source paths, and explicit unverified claims. At that earlier inspection no real core executable had been downloaded or run.
+The subsequent temporary GitHub-hosted runner acquisition and parser test are
+documented below; source inspection does not prove network behavior.
+
+## Milestone 3: upstream assets and process model
+
+On 2026-12-20 the official GitHub APIs still listed Aether v2.5.0 and Xray
+v26.11.9 as latest. They remain research targets, not a proven compatible pair.
+Both official API asset endpoints redirect to `release-assets.githubusercontent.com`,
+which fails with EOF from the sandbox; no local release assets were acquired.
+Instead, [GitHub-hosted research run 50648048963](https://github.com/aghorbani84/Veyra/actions/runs/50648048963)
+downloaded the official Linux x86_64 archives and their checksum files, compared
+them to the API digests and checksums, inspected the executable files and ran
+Xray's config parser. Assets were removed from that runner, not retained or
+committed. The checksums and limitations are recorded in the license audit.
+No signature was verified. No claim of authenticated publisher identity is made.
+
+Aether's [documented build](https://github.com/CluvexStudio/Aether/blob/88393a60b4976f334446ce59f125fa7426fa4ec7/README.md)
+uses `cargo build --release` from `aether/`; the tagged source has substantial
+native and Rust dependencies and this sandbox cannot access `index.crates.io`
+or `static.rust-lang.org`. Xray's tagged `go.mod` requires Go 1.27 plus its
+module dependency graph; Go is not locally installed. A source build would not
+be the same artifact as the official release binary, and was not attempted.
+
+The Aether archive contains optional `pt/lyrebird` and `pt/psiphon-tunnel-core`;
+its tagged `aether/src/bridges.rs` and `psiphon.rs` contain child-process
+launches. Xray's `proxy/tun/tun_linux.go` also invokes subprocesses for TUN,
+which is outside this scope. Those observations rule out a blanket no-descendant
+claim. `PairSupervisor` is direct-child only and is not suitable for these cores.
+Aether may bind a SOCKS listener before the tunnel is serving it; a socket
+accept or process liveness does not establish tunnel readiness.
