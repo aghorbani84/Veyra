@@ -69,7 +69,7 @@ Fixture tests cover checksum and version rejection, environment isolation,
 private file permissions, missing/symlink identity, timeout and direct-child
 cancellation; they do not contact the actual service. The research workflow also
 attempts a negative registration test with official Aether in a loopback-only
-network namespace. Its outcome is not assumed before the workflow runs. To explicitly run the
+network namespace. [Run 50652505696](https://github.com/aghorbani84/Veyra/actions/runs/50652505696) passed: the verified binary's registration process exited without an identity in an isolated namespace. This is a negative test, not evidence that online registration succeeds. To explicitly run the
 ignored real-service registration test on a disposable Linux machine with an
 independently obtained official binary and a **nonexistent**, private-parent
 identity directory:
