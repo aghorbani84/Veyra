@@ -37,3 +37,13 @@ copied into Veyra. All integration and redistribution decisions remain open.
 - Native libraries can add runtime, memory, FFI and transitive dependency cost;
   none has been benchmarked here. Dependency/license/security audits and actual
   platform benchmarks precede adoption. See the adjacent license audit.
+
+## Linux data-plane release-source follow-up
+
+Source checked at Aether **v2.5.0** commit `88393a60b4976f334446ce59f125fa7426fa4ec7`,
+Xray **v26.11.9** commit `676eaf66f8f05d4d558ee7a74b4736623d3feeb9`, and
+WayOut commit `3743357d9952557d38b6db4422e6cff3e5b550e91e9fabf06393b10f0f48bb34`.
+See [Linux data plane](../architecture/LINUX_DATA_PLANE.md) for socket ordering,
+resolution hazards, source paths, and explicit unverified claims. No real
+core executable was downloaded, run, or integrated. Source inspection does not
+establish actual executable behavior or platform compatibility.

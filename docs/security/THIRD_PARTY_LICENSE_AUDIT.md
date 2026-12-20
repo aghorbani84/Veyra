@@ -35,3 +35,17 @@ features, artifacts, and applicable agreements. This table is not approval.
    no external Cargo packages, but that is not a substitute for an audit.
 4. Treat Wintun as a separate unresolved distribution and GPL compatibility
    gate. Do not bundle until the exact use and terms are reviewed.
+
+## Linux release metadata observed (not downloaded or verified)
+
+GitHub's official release API reported these archive digests on 2026-12-20:
+
+- Aether v2.5.0 `aether-linux-x86_64.tar.gz`, SHA-256
+  `9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3`.
+- Xray v26.11.9 `Xray-linux-64.zip`, SHA-256
+  `b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82`.
+
+These values are release metadata, **not** hashes measured from downloaded
+bytes; they are not verified pins for Veyra. Download attempts failed at the
+release-asset redirect, so executable names, per-artifact included notices,
+redistribution and hashes have not been checked. No redistribution is approved.

@@ -1,33 +1,49 @@
-# Implementation status
+# Linux data-plane implementation status
 
-Updated 2026-12-20. This is not a release or security certification.
+Updated 2026-12-20. No full chain has been run or proven. **Veyra is not a VPN
+or working proxy and provides no network protection.**
 
-| Milestone | State | Evidence and remaining work |
-|---|---|---|
-| M0 audit | partial | Foundation commit verified as ancestor; all workspace Rust and current CI/docs read. Targeted source inspection recorded in `docs/research/REFERENCE_IMPLEMENTATIONS.md`; remaining full audits and exact release verification are open. |
-| M1 domain/model | partial | Existing 11 tests independently reproduced on Linux. Controller is a state model, not an evidence verifier; persistence, actual async owner and additional failure paths are missing. |
-| M2 cores | not implemented | No pinned or downloaded core; no safe Xray config generation, process supervision, credentials or real chain proof. |
-| M3 selection | partial | Added checked-first serial batch bookkeeping with tests; caller assertions are not evidence and there are no worker tasks, actual cancellation, spare scheduler or real candidate probes. |
-| M4/M5 platforms | not implemented | No TUN, OS routes, DNS, kill switch, helper or device validation. |
-| M6 UI | not implemented | No Dioxus dependency or GUI. Registry and native toolchain availability must be addressed. |
-| M7 persistence/features | not implemented | No secret store, subscriptions, localization UI, speed test or IP quality. |
-| M8 security/testing | partial | Added bounded loopback SOCKS5 application-byte exchange and 10 fake-peer integration tests. It has no TLS or authenticated origin and **cannot establish a verified chain**. No device leak testing. |
-| M9/M10 release | not implemented | No packaging, core verification, release automation, SBOM, signing, or native installer validation. No release artifacts. |
+| Feature | Status | Evidence | Known limitations |
+|---|---|---|---|
+| Aether process management | NOT IMPLEMENTED | None | `ManagedChild` handles one generic direct test child; no Aether launcher, verification, readiness, credentials or WARP identity. |
+| Xray process management | NOT IMPLEMENTED | None | No Xray launcher or `xray run -test`; generic child does not handle process groups or parent crashes. |
+| Aether → Xray transport | PARTIALLY IMPLEMENTED | Tagged upstream source inspection and fixed-shape renderer unit tests | No actual engines, Xray config validation, chain proof, or egress capture. Experimental JSON is not wired to a launcher. |
+| Veyra SOCKS5 interface | NOT IMPLEMENTED | None | Existing probe is a SOCKS client, not a server or application-facing proxy. |
+| End-to-end request | NOT IMPLEMENTED | Fake loopback SOCKS tests only | No Aether/Xray request. |
+| Egress verification | BLOCKED | None | No real engine assets, controlled reachable exit, or observed public egress. |
+| DNS behavior | PARTIALLY IMPLEMENTED | Probe forwards domain names to a fake SOCKS server without local resolution | Real application, Aether bootstrap and Xray DNS paths unverified; no leak claim. |
+| IPv6 behavior | PARTIALLY IMPLEMENTED | Fake SOCKS reply parser handles IPv6 reply addresses | Prototype exit is IPv4-only; real chain not tested. |
+| Fail-closed behavior | PARTIALLY IMPLEMENTED | Probe's unavailable-loopback fake test observes no direct target dial; renderer omits a direct outbound | Does not prove real Xray or application fail-closed behavior, DNS isolation or system-wide leaks. |
+| Process recovery | PARTIALLY IMPLEMENTED | Generic single-direct-child exit, cancellation and stop tests | No pair supervisor, SIGTERM, descendant/crash cleanup, restarts or app integration. |
+| Candidate selection | PARTIALLY IMPLEMENTED | Pure batch/health decision tests | Not connected to real probes; no verified candidates or spares. |
+| Linux CI | IMPLEMENTED — NOT VERIFIED | Existing workflow; previous PR #2 passed Linux and Windows | This branch's CI has not run. |
+| Real-engine integration tests | BLOCKED | Official release download attempts fail at `release-assets.githubusercontent.com` redirect | Neither engine was launched, no opt-in real-engine test exists, no WARP network/controlled exit verified. |
 
-Validation of this revision in this sandbox: `cargo test --workspace --locked`
-(16 unit tests and 10 fake-peer integration tests) and
-`cargo build --workspace --release --locked` on Linux x86_64, Rust 1.95.0.
-The previous foundation's GitHub Actions run succeeded on Linux and Windows;
-this revision has not run in CI or on Windows. Rustfmt 1.88 and Clippy 1.88
-(`--ignore-rust-version`) passed locally as additional checks; the pinned 1.95
-rustfmt and Clippy are not installed in this sandbox. Access to
-`index.crates.io` and `static.rust-lang.org` is blocked and `cargo-deny` is not
-installed. Downloading the official Aether v2.5.0 Linux asset via `gh release
-download` failed because its GitHub release-assets host is not reachable; the
-core was not downloaded or integrated. `pkg-config` and native desktop WebView
-prerequisites are not available in this environment. Rust 1.95 compiler components were independently hash-checked
-against published package manifests before use; they were not added to Git.
+## Local validation
 
-**Do not use the executable for privacy or security.** It does not connect or
-protect traffic. No claim of a functional chain, direct-egress prevention on an
-actual deployment, or leak protection is made.
+- Rust 1.95.0 (`59807616e`), Cargo 1.95.0 (`f2d3ce0bd`), Linux x86_64.
+  Workspace's pinned Rust version was not changed. Compiler components were
+  hash-checked against independently published manifests before local use.
+- `cargo check --workspace --all-targets`: **PASS**.
+- `cargo test --workspace`: **PASS**: 19 unit tests and 18 integration tests;
+  three ignored tests are subprocess fixtures invoked by the integration tests.
+- `cargo build --workspace --release`: **PASS**.
+- `cargo fmt --all -- --check`: **NOT RUN**: exit 101, `error: no such command:
+  fmt` (pinned Rust 1.95 rustfmt not installed in sandbox).
+- `cargo clippy --workspace --all-targets -- -D warnings`: **NOT RUN**: exit 101,
+  `error: no such command: clippy` (pinned component not installed).
+- Additional non-equivalent checks: rustfmt 1.88 formats changed sources;
+  Clippy 1.88 with `--ignore-rust-version` passed. These do not replace pinned
+  Rust 1.95 tools or native CI.
+- `gh release download v2.5.0 -R CluvexStudio/Aether -p
+  aether-linux-x86_64.tar.gz` and `gh release download v26.11.9 -R
+  XTLS/Xray-core -p Xray-linux-64.zip`: **BLOCKED** by EOF from the GitHub
+  release-asset host. No artifact was obtained or verified. `index.crates.io`
+  and `static.rust-lang.org` are also unreachable from this sandbox.
+
+See [Linux data plane](docs/architecture/LINUX_DATA_PLANE.md),
+[troubleshooting](docs/TROUBLESHOOTING.md), and the
+[license audit](docs/security/THIRD_PARTY_LICENSE_AUDIT.md). Next: obtain and
+hash official cores, validate safe config and chain on controlled infrastructure,
+then implement authenticated readiness, two-process supervision and real
+fail-closed tests before exposing any application listener.

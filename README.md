@@ -18,6 +18,10 @@ client. The intended desktop framework is Dioxus. [فارسی](README.fa.md)
 - A loopback SOCKS5 byte-exchange primitive with fake-peer integration tests;
   it does **not** authenticate an origin or prove a working chain.
 - Checked-first batch bookkeeping (no worker scheduler or spare exits yet).
+- An experimental fixed-shape Xray JSON renderer and direct-child primitive,
+  neither validated against real cores or integrated into the application.
+  See the [Linux data-plane evidence and limits](docs/architecture/LINUX_DATA_PLANE.md)
+  and [troubleshooting](docs/TROUBLESHOOTING.md).
 - A native Linux/Windows CI workflow; the previous foundation passed on both,
   while this revision has not yet been verified in CI.
 - Initial [reference investigation](docs/decisions/reference-investigation.md),
