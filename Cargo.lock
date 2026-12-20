@@ -18,6 +18,7 @@ name = "veyra-engine"
 version = "0.1.0"
 dependencies = [
  "veyra-domain",
+ "veyra-probe",
 ]
 
 [[package]]

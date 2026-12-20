@@ -10,3 +10,6 @@ veyra-domain = { path = "../domain" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+veyra-probe = { path = "../probe" }
