@@ -34,15 +34,15 @@ jobs:
           gh release download v2.5.0 -R CluvexStudio/Aether -D "$work" -p aether-linux-x86_64.tar.gz -p aether-linux-x86_64.tar.gz.sha256
           gh release download v26.11.9 -R XTLS/Xray-core -D "$work" -p Xray-linux-64.zip -p Xray-linux-64.zip.dgst
           cd "$work"
-          # These are GitHub API asset digests, independently compared below to
-          # checksum files published in the same upstream release. No signature
+          # These are GitHub API asset digests, also compared below to checksum
+          # files published in the same upstream release. No signature
           # claim is made, and no downloaded archive is committed or uploaded.
           aether_sha=9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3
           xray_sha=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
           echo "$aether_sha  aether-linux-x86_64.tar.gz" | sha256sum -c -
           echo "$xray_sha  Xray-linux-64.zip" | sha256sum -c -
-          grep -Fqi "$aether_sha" aether-linux-x86_64.tar.gz.sha256
-          grep -Fqi "$xray_sha" Xray-linux-64.zip.dgst
+          sha256sum -c aether-linux-x86_64.tar.gz.sha256
+          test "$(awk '$1 == "SHA2-256=" {print $2}' Xray-linux-64.zip.dgst)" = "$xray_sha"
           echo 'Official release checksum files match their archives; signatures not checked.'
           sha256sum aether-linux-x86_64.tar.gz.sha256 Xray-linux-64.zip.dgst
           echo "::notice title=Archive checksums::Aether=$aether_sha Xray=$xray_sha; upstream checksum files match; no signature checked"

@@ -21,7 +21,7 @@ has been demonstrated. The current application does not start either core.
 | Xray failure / no fallback | PARTIALLY IMPLEMENTED | Fake exit death stops the fake entry when polled. Real Xray death, traffic behavior and direct-fallback absence are not tested. |
 | DNS / IPv6 / UDP | PARTIALLY IMPLEMENTED | Fake SOCKS client tests and source inspection only; actual chain DNS and IPv6 behavior and UDP bypass are not verified. Renderer only configures TCP and IPv4 exit. |
 | Application-facing SOCKS | NOT IMPLEMENTED | No Veyra server/listener; the probe is a client for fake peers. |
-| Linux CI | IMPLEMENTED AND VERIFIED | [CI 50648048964](https://github.com/aghorbani84/Veyra/actions/runs/50648048964) passed formatting, all-target check, tests, Clippy and release build on Linux for commit `5a6d61d`; Windows also passed. Subsequent documentation/CI edits require their own run. |
+| Linux CI | IMPLEMENTED AND VERIFIED | [CI 50648324677](https://github.com/aghorbani84/Veyra/actions/runs/50648324677) passed formatting, all-target check, tests, explicit Linux fixtures, Clippy and release build on Linux for commit `8857cfa`; Windows also passed. Subsequent workflow edits require their own run. |
 
 ## Local validation and prerequisites
 
@@ -37,7 +37,7 @@ has been demonstrated. The current application does not start either core.
 - `cargo fmt --all -- --check`: **BLOCKED locally**, exit 101, `no such command:
   fmt`; `cargo clippy --workspace --all-targets -- -D warnings`: **BLOCKED
   locally**, exit 101, `no such command: clippy`. Pinned 1.95 components were not
-  available in the sandbox; both passed on GitHub-hosted CI for `5a6d61d`.
+  available in the sandbox; both passed on GitHub-hosted CI for `8857cfa`.
 - Config checker test against real Xray: **PASS** in the separate runner. Full
   real-engine chain test: **NOT RUN**; complete harness and controlled
   infrastructure are absent. No packet capture or egress observation exists.
