@@ -105,6 +105,24 @@ fn official_xray_accepts_renderer_and_rejects_invalid_config() {
         binary.is_absolute() && binary.is_file(),
         "BLOCKED: Xray binary must be an absolute file path"
     );
+    // The digest was measured from the archive after matching the official
+    // release checksum. This local check is not race-resistant against an
+    // attacker able to replace the executable between hashing and execution.
+    let digest = Command::new("/usr/bin/sha256sum")
+        .arg(&binary)
+        .env_clear()
+        .output()
+        .expect("BLOCKED: /usr/bin/sha256sum is required");
+    assert!(
+        digest.status.success(),
+        "BLOCKED: failed to hash Xray executable"
+    );
+    let digest = String::from_utf8(digest.stdout).expect("sha256sum output");
+    assert_eq!(
+        digest.split_whitespace().next(),
+        Some("e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"),
+        "BLOCKED: executable is not the recorded official Xray binary"
+    );
     let valid = ExperimentalSocksChain {
         app_port: 19080,
         entry_port: 19081,
