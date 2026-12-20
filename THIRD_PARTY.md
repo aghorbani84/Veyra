@@ -13,3 +13,7 @@ own licenses. Future redistribution of Aether, Xray, Dioxus, fonts or other
 components requires version- and target-specific verification, notices and
 license texts before distribution; reference notices for Android are not a
 substitute for a desktop dependency inventory.
+
+See the [preliminary license audit](docs/security/THIRD_PARTY_LICENSE_AUDIT.md)
+and [source research](docs/research/REFERENCE_IMPLEMENTATIONS.md). Neither is a
+legal approval to distribute any candidate component.
