@@ -22,7 +22,10 @@ this revision has not run in CI or on Windows. Rustfmt 1.88 and Clippy 1.88
 (`--ignore-rust-version`) passed locally as additional checks; the pinned 1.95
 rustfmt and Clippy are not installed in this sandbox. Access to
 `index.crates.io` and `static.rust-lang.org` is blocked and `cargo-deny` is not
-installed. Rust 1.95 compiler components were independently hash-checked
+installed. Downloading the official Aether v2.5.0 Linux asset via `gh release
+download` failed because its GitHub release-assets host is not reachable; the
+core was not downloaded or integrated. `pkg-config` and native desktop WebView
+prerequisites are not available in this environment. Rust 1.95 compiler components were independently hash-checked
 against published package manifests before use; they were not added to Git.
 
 **Do not use the executable for privacy or security.** It does not connect or
